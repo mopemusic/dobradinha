@@ -17,8 +17,8 @@ Z desfaz, R reinicia, Esc pausa, `-` e `=` mudam o contraste.
 **Rotação da tela** (Opções → TELA): AUTO segue o aparelho; DEITADA 1, DEITADA 2 (de ponta-cabeça em relação à 1) e EM PE ficam presas na posição escolhida.
 No app vale para tudo. No navegador vale para o jogo; o editor continua seguindo o aparelho.
 
-**Emotes:** toque duplo com 1, 2 ou 3 dedos solta o 1º, o 2º ou o 3º emote (no modo local, cada metade da tela conta os seus dedos).
-O botão do balão abre a bandeja: toque solta o emote, arrastar muda a ordem. Os pontinhos mostram quantos dedos.
+**Emotes:** deixe um dedo na tela (parado ou andando) e toque com outro 1, 2, 3 ou 4 vezes para soltar o 1º, 2º, 3º ou 4º emote. Fala o personagem do dedo que ficou; no modo local, os dois dedos precisam estar na mesma metade.
+O botão do balão abre a bandeja: toque solta o emote, arrastar muda a ordem. Os pontinhos mostram quantos toques.
 No teclado: 1 a 8 seguem a ordem da bandeja, E solta o primeiro. No modo local, E é do Nori e Enter é da Caju.
 
 ## Peças
@@ -37,7 +37,7 @@ Se Caju e Nori saírem por saídas diferentes, os dois caminhos abrem e o mapa v
 Na História, vencer uma fase que não leva a nenhuma outra mostra a tela final.
 
 ## Sozinho
-Um toque troca de personagem; toque duplo solta emote. O jogo espera 0,25 s para saber qual dos dois é, mas se o dedo já sair deslizando a troca vale na hora.
+Um toque troca de personagem na hora em que o dedo solta.
 Nos aparelhos com um lado para cada um (Dupla, Dobrável e Metal deitado) não há troca: a metade esquerda da tela comanda Nori e a direita Caju, ao mesmo tempo.
 No teclado, Espaço ou Tab trocam.
 

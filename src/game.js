@@ -221,7 +221,7 @@ function fit(w,h){
   if(maior>S){S=maior;const falta=Math.max(0,Math.ceil(HEIGHT-h/S));CB=Math.min(6,falta);CT=falta-CB}
   VW=Math.ceil(w/S);VH=Math.ceil(h/S);OX=Math.floor((w/S-WIDTH)/2);OY=CT+CB?-CT:Math.floor((h/S-HEIGHT)*(h>w?.38:.5));
   bg.width=VW;bg.height=VH;ctx.imageSmoothingEnabled=bgx.imageSmoothingEnabled=false;
-  bgKey=pintado="";bezels={};dirty=true;layoutHud();touches.clear();taps.fill(null);
+  bgKey=pintado="";bezels={};dirty=true;layoutHud();touches.clear();
   if(ready)render(performance.now());
 }
 // ===== APARELHO ===== O corpo de portátil em volta da fase vem pronto de bezel.js e fica guardado:
@@ -358,13 +358,17 @@ function dono(half){ // quem este dedo comanda; se um já saiu, os dois lados fi
   if(!separado())return ()=>owner(half);
   const i=game.state.escaped[half]?1-half:half;return ()=>i;
 }
-function clearInput(){troca=null;clearTimeout(esperaTroca);taps.fill(null);lastTap.fill(null);keys.clear();touches.clear();pending.fill(null)}
+function clearInput(){keys.clear();touches.clear();pending.fill(null)}
 function dicaLados(...antes){toast(...antes,"ESQUERDA: NORI","DIREITA: CAJU");if(!settings.lados){settings.lados=true;store.set("opcoes",settings)}}
 function openLevel(def,from){
   clearTimeout(nextTimer);clearInput();cur=Object.assign({def},from);mode="play";finishing=false;
   game=new Puzzle(def);auth=guest()?new Puzzle(def):null;guesses=[];active=0;
   freshStart();sound("start");bubbles.fill(null);tray.open=false;
-  if(TOUCH&&separado()&&!settings.lados&&from.i!==0)dicaLados(); // quem já jogava com o toque de trocar fica sabendo uma vez
+  // Quem já jogava fica sabendo uma vez dos lados separados e do gesto do emote.
+  if(TOUCH&&from.i!==0){
+    if(separado()&&!settings.lados)dicaLados();
+    else if(!settings.gesto){toast("EMOTE: SEGURE UM","DEDO E TOQUE","COM OUTRO");settings.gesto=true;store.set("opcoes",settings)}
+  }
   if(TOUCH&&from.list==="levels"&&from.i===0){
     const s=settings.ctl==="swipe"?"ARRASTE E SEGURE":"USE O JOYSTICK";
     separado()?dicaLados(s):play==="solo"?toast(s,"TOQUE PARA TROCAR"):play==="local"?toast("ESQUERDA: NORI","DIREITA: CAJU"):toast(s);
@@ -440,7 +444,7 @@ function sendEmote(who,e=emoteAt(0)){
   if(!(mode==="play"||(mode==="map"&&play==="online"))||(bubbles[who]&&performance.now()-bubbles[who].at<300))return;
   showEmote(who,e);if(play==="online")net.send({t:"em",e});
 }
-// Ordem da bandeja, que o jogador arruma arrastando: os três primeiros são o toque duplo com 1, 2 e 3 dedos.
+// Ordem da bandeja, que o jogador arruma arrastando: os quatro primeiros são os do gesto, com 1, 2, 3 e 4 toques.
 {
   const all=EMOTES.map((_,i)=>i),o=Array.isArray(settings.emotes)?settings.emotes:[settings.emote];
   settings.emotes=[...new Set(o.filter(e=>all.includes(e)).concat(all))];delete settings.emote;
@@ -707,7 +711,7 @@ function drawHud(h){
   ctx.fillStyle=DARK;ctx.fillRect(h.x,h.y,h.w,h.h);if(h.w>16)frame(h.x,h.y,h.w,h.h,LIGHT);
   const x=h.x+((h.w-9)>>1),y=h.y+((h.h-8)>>1);
   if(h.a!=="emote"){icon(h.a==="restart"?"redo":h.a,x,y,LIGHT);return}
-  // Balãozinho com o emote padrão dentro: mostra o que o toque duplo vai mandar.
+  // Balãozinho com o emote padrão dentro: mostra o que o gesto manda com um toque.
   if(h.w>16){speech(h.x+(h.w>>1),h.y+(h.h>>1)+7);blit(art.emote[emoteAt(0)],x,h.y+(h.h>>1)-6)}else{ctx.fillStyle=LIGHT;ctx.fillRect(h.x+1,h.y+1,14,11);ctx.fillRect(h.x+6,h.y+12,3,1);ctx.fillRect(h.x+7,h.y+13,1,1);blit(art.emote[emoteAt(0)],h.x+3,h.y+3)}
 }
 // Balão de fala 15×12 com rabicho; (x,y) é a ponta.
@@ -731,8 +735,8 @@ function drawTray(){
   settings.emotes.forEach((e,n)=>{
     const X=x+(n%4)*CELL[0],Y=y+(n>>2)*CELL[1],on=held&&held.n===n;
     if(on){ctx.fillStyle=DARK;ctx.fillRect(X+3,Y+2,26,24)}
-    if(!on||!held.on)blit((on?art.emoteLight:art.emote)[e],X+12,Y+(n<3?6:10));
-    if(n<3){ctx.fillStyle=on?LIGHT:DARK;for(let k=0;k<=n;k++)ctx.fillRect(X+15-n*3+k*6,Y+18,3,4)} // quantos dedos
+    if(!on||!held.on)blit((on?art.emoteLight:art.emote)[e],X+12,Y+(n<4?6:10));
+    if(n<4){ctx.fillStyle=on?LIGHT:DARK;for(let k=0;k<=n;k++)ctx.fillRect(X+15-n*3+k*6,Y+18,3,4)} // quantos toques
   });
   if(held&&held.on)speech(held.x,held.y-2),blit(art.emote[emoteAt(held.n)],held.x-4,held.y-14);
 }
@@ -832,24 +836,26 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput(
 
 // ===== TOQUE =====
 const inBox=(x,y,b)=>x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3];
-// Toques sem arrastar formam um gesto; no modo local cada metade da tela tem o seu.
-const taps=[null,null],lastTap=[null,null],side=half=>play==="local"||separado()?half:0;
-// Trocar de personagem com um toque espera um instante, para não confundir com o toque duplo do emote.
-// Se o próximo dedo já sai deslizando, a troca vale na hora e o movimento é de quem entrou.
-const DUPLO=250;let troca=null,esperaTroca=0;
-function trocaJa(){if(!troca)return;const l=troca;troca=null;clearTimeout(esperaTroca);l.trocou=true;swap()}
-
+// Um dedo joga: deslizar anda, e um toque troca de personagem na hora em que solta.
+// Emote: um dedo fica na tela (parado ou andando) e outro toca 1 a 4 vezes. Fala o personagem do dedo que ficou.
+const TOQUE=350,CONTA=700; // até quanto dura um toque; pausa que recomeça a conta
 const when=e=>e.timeStamp||performance.now(); // hora do toque, não a de quando o jogo conseguiu atender
-const tapOf=x=>{const t=taps[side(x<WIDTH/2?0:1)];return t&&t.down.size?t:null};
-function joinTap(id,half,at){const g=side(half);if(!taps[g]||!taps[g].down.size)taps[g]={down:new Set(),n:0,at};taps[g].down.add(id);taps[g].n=Math.max(taps[g].n,taps[g].down.size)}
-// Dedo que virou swipe, demorou ou foi cancelado sai da conta.
-function leaveTap(id,half){const t=taps[side(half)];if(t&&t.down.delete(id))t.n=Math.max(0,t.n-1)}
+const junto=(a,b)=>!(play==="local"||separado())||a.half===b.half;
+function apoio(t){ // o dedo que ficou na tela. No local, o outro lado é de outra pessoa.
+  const l=[...touches.values()];return l.find(o=>junto(o,t))||(play==="local"?null:l[0])||null;
+}
+let falando=0,ultimoEmote=null; // o par só recebe o emote final, não os que passaram na contagem
+function falaPar(){clearTimeout(falando);if(ultimoEmote===null)return;const e=ultimoEmote;ultimoEmote=null;if(play==="online")net.send({t:"em",e})}
+function conta(o,now){
+  o.n=o.n&&now-o.falou<CONTA?Math.min(o.n+1,4):1;o.falou=now;const i=o.who();if(separado())active=i;
+  showEmote(i,ultimoEmote=emoteAt(o.n-1));clearTimeout(falando);falando=setTimeout(falaPar,CONTA/2);
+}
 board.addEventListener("pointerdown",e=>{
   if(!ready||e.button)return;e.preventDefault();
   const c=at(e);
   const r=(window.devicePixelRatio||1)/S,x=c.x*r-OX,y=c.y*r-OY;dirty=true;
   // Outro dedo do mesmo toque múltiplo: não vale como botão nem slider.
-  const fresh=mode==="play"&&!!tapOf(x)&&when(e)-tapOf(x).at<150;
+  const fresh=mode==="play"&&[...touches.values()].some(t=>!t.used&&when(e)-t.at<150&&junto(t,{half:x<WIDTH/2?0:1}));
   if(!wheeling&&!fresh&&inBox(x,y,wheelBox())){
     wheeling={id:e.pointerId,x,y,from:settings.contrast,used:false};try{board.setPointerCapture(e.pointerId)}catch(x){}return;
   }
@@ -862,11 +868,8 @@ board.addEventListener("pointerdown",e=>{
   if(mode==="play"){
     const hits=hud.filter(h=>inBox(x,y,[h.x-h.pad,h.y-h.pad,h.w+2*h.pad,h.h+2*h.pad])).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y));
     if(hits.length&&!fresh){const a=hits[0].a;a==="pause"?back():a==="emote"?tray.open=true:act({k:a==="undo"?"u":"r"});return}
-    let half=x<WIDTH/2?0:1;
-    // Sozinho, dedos vizinhos que chegam juntos são um toque só, mesmo em cima da divisa. Polegares, um em cada ponta, não.
-    if(separado()){const g=taps[1-half];if(g&&g.down.size&&when(e)-g.at<150&&[...touches].some(([id,t])=>g.down.has(id)&&Math.hypot(t.x-c.x,t.y-c.y)<150))half=1-half}
-    porToque=true;clearTimeout(esperaTroca); // com um dedo na tela, quem decide a troca é o que ele fizer
-    touches.set(e.pointerId,{half,who:dono(half),ax:c.x,ay:c.y,x:c.x,y:c.y,dir:null,used:false,at:when(e)});joinTap(e.pointerId,half,when(e));
+    const half=x<WIDTH/2?0:1;porToque=true;
+    touches.set(e.pointerId,{half,who:dono(half),ax:c.x,ay:c.y,x:c.x,y:c.y,dir:null,used:false,at:when(e),n:0,falou:0});
     try{board.setPointerCapture(e.pointerId)}catch(x){}
     return;
   }
@@ -891,7 +894,7 @@ board.addEventListener("pointermove",e=>{
   if(wheeling&&e.pointerId===wheeling.id){
     const r=(window.devicePixelRatio||1)/S,dx=c.x*r-OX-wheeling.x,dy=c.y*r-OY-wheeling.y;
     if(!wheeling.used&&mode==="play"&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){ // era um swipe que começou em cima do slider
-      const half=1;porToque=true;touches.set(e.pointerId,{half,who:dono(half),ax:c.x-dx/r,ay:c.y-dy/r,x:c.x,y:c.y,dir:null,used:false,at:performance.now()});wheeling=null;
+      const half=1;porToque=true;touches.set(e.pointerId,{half,who:dono(half),ax:c.x-dx/r,ay:c.y-dy/r,x:c.x,y:c.y,dir:null,used:false,at:performance.now(),n:0,falou:0});wheeling=null;
     }else{if(Math.abs(dy)>3)wheeling.used=true;if(wheeling.used)setContrast(wheeling.from-75*dy/WHEEL.len);return}
   }
   if(held&&held.id===e.pointerId){
@@ -906,29 +909,24 @@ board.addEventListener("pointermove",e=>{
     dirty=true;if(dist>56){t.ax+=dx*(1-56/dist);t.ay+=dy*(1-56/dist)}  // a base acompanha o dedo
     if(dist<12){t.dir=null;return}
   }else if(dist<(t.dir?20:12))return;
-  const g=taps[side(t.half)];if(!t.dir&&dist<30&&g&&g.down.has(e.pointerId)&&g.n>1&&when(e)-g.at<250)return; // toque com vários dedos treme mais
+  // Quem está no meio do gesto treme mais: só anda se deslizar para valer.
+  if(!t.dir&&dist<30){
+    const now=when(e),outro=[...touches.values()].some(o=>o!==t&&!o.used&&junto(o,t));
+    if((outro&&(t.n||now-t.at<250))||(t.n&&now-t.falou<CONTA))return;
+  }
   const ax=Math.abs(dx),ay=Math.abs(dy);
   if(t.dir&&Math.max(ax,ay)<1.3*Math.min(ax,ay))return; // diagonal: mantém a direção
   const d=ax>ay?[Math.sign(dx),0]:[0,Math.sign(dy)];
   if(!joy){t.ax=t.x;t.ay=t.y}
-  if(!same(d,t.dir)){if(!t.used)leaveTap(e.pointerId,t.half);t.dir=d;t.used=true;trocaJa();const i=t.who();if(separado())active=i;pending[i]=d;attempt(i,performance.now())}
+  if(!same(d,t.dir)){t.dir=d;t.used=true;const i=t.who();if(separado())active=i;pending[i]=d;attempt(i,performance.now())}
 });
 const lift=e=>{
   if(wheeling&&e.pointerId===wheeling.id){if(!wheeling.used&&e.type==="pointerup")wheelTo(wheeling.y);wheeling=null;dirty=true;return}
   if(held&&held.id===e.pointerId){const h=held;held=null;dirty=true;if(!h.on&&e.type==="pointerup"){tray.open=false;sendEmote(emoteWho(),emoteAt(h.n))}return}
   const c=at(e),t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);dirty=true;
-  const now=when(e),k=side(t.half),g=taps[k];if(t.used||!g||!g.down.has(e.pointerId)){trocaJa();return}
-  if(e.type!=="pointerup"||now-t.at>=350){leaveTap(e.pointerId,t.half);trocaJa();return}
-  g.down.delete(e.pointerId);if(g.down.size||!g.n)return;
-  // Um toque com um dedo troca de personagem (single). Dois toques soltam o emote do número de dedos, sem trocar.
-  const perto=separado()&&lastTap[1-k],ultimo=lastTap[k];
-  const last=perto&&!(ultimo&&g.at-ultimo.at<DUPLO)&&Math.max(perto.n,g.n)>1&&Math.hypot(c.x-perto.x,c.y-perto.y)<150?perto:ultimo,twice=last&&g.at-last.at<DUPLO&&(Math.max(last.n,g.n)>1||Math.hypot(c.x-last.x,c.y-last.y)<70),one=g.n===1;
-  taps[k]=null;
-  if(twice){lastTap.fill(null,separado()?0:k,separado()?2:k+1);if(troca===last)troca=null;else if(last.trocou)swap();if(separado())active=t.who();sendEmote(t.who(),emoteAt(Math.max(last.n,g.n)-1))}
-  else{
-    trocaJa();const l=lastTap[k]={at:now,n:g.n,x:c.x,y:c.y};
-    if(one&&play==="solo"&&!separado()){troca=l;esperaTroca=setTimeout(trocaJa,Math.max(0,DUPLO-Math.max(0,performance.now()-now)))}
-  }
+  if(t.n)falaPar();
+  const now=when(e);if(t.used||t.n||e.type!=="pointerup"||now-t.at>=TOQUE)return;
+  const o=apoio(t);if(o)conta(o,now);else if(play==="solo"&&!separado())swap();
 };
 board.addEventListener("pointerup",lift);board.addEventListener("pointercancel",lift);
 board.addEventListener("contextmenu",e=>e.preventDefault());
