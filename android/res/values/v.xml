@@ -1,0 +1,2 @@
+<resources><color name="fundo">#051b2c</color>
+<style name="Jogo" parent="@android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/fundo</item><item name="android:colorPrimaryDark">@color/fundo</item></style></resources>

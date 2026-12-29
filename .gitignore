@@ -1,0 +1,5 @@
+android/dobradinha.keystore
+android/senha.txt
+*.keystore
+*.idsig
+*.zip

@@ -1,1 +1,78 @@
-# dobradinha
+# DOBRADINHA
+
+Jogo de quebra-cabeça em 1 bit para dois personagens, Nori e Caju. Sozinho, a dois no mesmo aparelho ou online.
+
+- **Jogar no navegador:** https://mopemusic.github.io/dobradinha/
+- **Android 7 ou mais novo:** [dobradinha.apk](https://github.com/mopemusic/dobradinha/raw/main/dobradinha.apk). Instala uma vez; depois o app se atualiza sozinho.
+
+## Controles
+| | Nori (menino) | Caju (menina) |
+|---|---|---|
+| Single player | setas ou WASD movem quem está com a seta; espaço, Tab ou toque troca (veja "Sozinho") | |
+| Local | WASD / metade esquerda da tela | setas / metade direita |
+| Online | setas, WASD ou a tela toda movem o seu personagem | |
+
+Z desfaz, R reinicia, Esc pausa, `-` e `=` mudam o contraste.
+
+**Rotação da tela** (Opções → TELA): AUTO segue o aparelho; DEITADA 1, DEITADA 2 (de ponta-cabeça em relação à 1) e EM PE ficam presas na posição escolhida.
+No app vale para tudo. No navegador vale para o jogo; o editor continua seguindo o aparelho.
+
+**Emotes:** toque duplo com 1, 2 ou 3 dedos solta o 1º, o 2º ou o 3º emote (no modo local, cada metade da tela conta os seus dedos).
+O botão do balão abre a bandeja: toque solta o emote, arrastar muda a ordem. Os pontinhos mostram quantos dedos.
+No teclado: 1 a 8 seguem a ordem da bandeja, E solta o primeiro. No modo local, E é do Nori e Enter é da Caju.
+
+## Peças
+| Peça | O que faz |
+|---|---|
+| Botão + Porta da saída | caixas nos botões abrem a porta de vez (como sempre foi) |
+| Botão de portão + Portão | aperta com caixa ou personagem; abre os portões ligados a ele (a ligação é um símbolo que só aparece no editor). Fecha ao soltar, ou fica aberto, conforme o ajuste do portão |
+| Chave + Porta com chave | quem pega carrega; qualquer chave abre qualquer porta com chave, uma chave por porta |
+| Buraco | ninguém passa; uma caixa empurrada tapa e vira ponte |
+| Rio | ninguém entra a pé; a caixa boia, é levada pela correnteza e carrega quem estiver em cima. Parada, serve de ponte |
+
+## Mapa de fases (editor)
+Em **Mapas**, toque num lugar vazio e em "Criar fase aqui". Arraste para mudar de lugar; toque de novo na fase escolhida para editar.
+Cada saída de uma fase tem um número de 1 a 4, e cada número pode levar a uma fase diferente. Com a ferramenta Saída, "Escolher no mapa a próxima fase" liga as duas.
+Se Caju e Nori saírem por saídas diferentes, os dois caminhos abrem e o mapa vai para o de quem saiu por último.
+Na História, vencer uma fase que não leva a nenhuma outra mostra a tela final.
+
+## Sozinho
+Um toque troca de personagem; toque duplo solta emote. O jogo espera 0,25 s para saber qual dos dois é, mas se o dedo já sair deslizando a troca vale na hora.
+Nos aparelhos com um lado para cada um (Dupla, Dobrável e Metal deitado) não há troca: a metade esquerda da tela comanda Nori e a direita Caju, ao mesmo tempo.
+No teclado, Espaço ou Tab trocam.
+
+## Aparelho
+OPÇÕES > APARELHO troca a moldura: Dupla (padrão), Clássica, Eco, Bolso, Blocos, Dobrável, Metal, Cinza, Cristal ou Sem.
+Ela usa só o que sobra da tela e nunca diminui o jogo. É pintada uma vez; a cada quadro só a fase é redesenhada.
+O jogo usa sempre o maior tamanho inteiro. Se cobrir até 6 linhas da parede de baixo (e mais 2 da de cima) fizer o pixel crescer um inteiro, ele cobre.
+Se a fase tiver chão ou saída na última fileira, o cenário sobe para mostrar tudo.
+Para criar outra: um `src/bezel-NOME.js` com `BEZEL.novo({...})` e o nome na lista `APARELHOS` do `build.js`. `bezel-real.js` tem as peças dos realistas.
+
+## Compartilhar
+No mapa, o botão da direita compartilha a fase escolhida e o da esquerda lê uma fase (teclas C e L). No editor: "Compartilhar" e "Ler QR".
+O QR traz a fase inteira em um código `DOBRA1.…`. Outro leitor só mostra esse código; quem abre a fase é o jogo.
+O leitor aceita câmera, imagem ou código colado. No HTML aberto como arquivo, alguns celulares não liberam a câmera; imagem e código funcionam.
+
+**Coleção:** a terceira aba do mapa. Guarda as fases de amigos que você jogar online ou ler, sem repetir. No editor, "→ Minhas" leva a fase para as suas.
+
+## Online
+Os dois aparelhos se encontram por brokers MQTT públicos (lista `BROKERS` em `src/net.js`; basta um funcionar).
+Depois o jogo tenta conexão direta WebRTC e, se a rede não deixar, continua pelo próprio broker.
+As 5 portas são as mesmas para todo mundo que tem o jogo. Os dois precisam estar na mesma versão do jogo.
+
+## Arquivos
+- `index.html`: jogo + editor em um arquivo só, gerado por `node build.js`. Também abre direto do disco.
+- `src/`: código separado.
+  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `bezel*.js` aparelhos · `sound.js` sons · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` editor
+- `android/`: projeto do APK. `ANDROID_JAR=... android/build.sh` gera o APK assinado.
+- `versao.json`: número e nome da versão. `versao.txt`: a versão publicada, com a assinatura.
+
+## Publicar uma versão
+1. Aumente `numero` e `nome` em `versao.json`.
+2. Rode `./publica.sh` e mande `index.html` e `versao.txt` juntos para o `main`.
+
+O app procura versão nova ao abrir ou ao voltar para ele (no máximo a cada 15 minutos), baixa em segundo plano e usa na próxima abertura.
+Só aceita versão mais nova que a dele e assinada com a chave do APK. Se ela não ligar em duas tentativas, volta para a que veio no APK e espera a seguinte.
+APK novo só quando muda a parte Android: aí `casca` em `versao.json` recebe o `numero` novo, e os apps antigos ignoram essa versão até instalar o APK.
+
+A chave (`android/dobradinha.keystore`) e a senha (`android/senha.txt`) **não ficam no repositório**. Sem elas não dá para publicar atualização.

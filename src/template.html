@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#051b2c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>DOBRADINHA</title>
+<style>
+:root{color-scheme:dark;--bg:#051b2c;--panel:#0d293d;--line:#2a4960;--blue:#8bc8fe;--text:#e4f0fa;--muted:#a3bbcd}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+#game{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+aside,.stage{min-width:0}
+canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
+#board{position:absolute;left:0;top:0}
+#editor{--icon:24px;position:fixed;top:0;left:0;width:100%;height:100%;overflow:auto;color:var(--text);font:14px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;border:1px solid var(--line);border-radius:4px;background:#102d42;color:var(--text);padding:8px 10px;touch-action:manipulation}
+button{cursor:pointer}button:hover,button:focus-visible{border-color:var(--blue)}button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--blue);color:var(--bg);font-weight:700}button.active{background:#245279;border-color:var(--blue)}
+header{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{margin:0 8px;font:900 22px monospace;color:var(--blue)}.spacer{flex:1}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;min-height:calc(100% - 65px)}
+aside{background:var(--panel);padding:14px;border-right:1px solid var(--line)}aside:last-child{border-right:0;border-left:1px solid var(--line)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 9px}h2+div+h2{margin-top:20px}h3{font-size:14px;margin:16px 0 8px}
+.scene{width:100%;display:block;text-align:left;margin:3px 0}.row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:18px;gap:12px}
+#wrap{width:100%;display:grid;justify-items:center;overflow:hidden}
+.stagebar{width:100%;max-width:880px;display:flex;gap:8px;align-items:center}.stagebar input{min-width:0;flex:1}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tool{display:flex;align-items:center;gap:6px;padding:6px;font-size:12px;min-height:44px;text-align:left}
+.tool img{width:var(--icon);height:var(--icon);image-rendering:pixelated;background:var(--blue);flex:none}
+.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}.field input,.field select{width:100%;min-width:0}
+.swatches{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.swatches button{min-width:44px;min-height:44px;padding:5px;display:grid;place-items:center;font-size:18px}.swatches img{width:var(--icon);height:var(--icon);image-rendering:pixelated;background:var(--blue)}#props button{min-height:40px}.wide{width:100%;margin:4px 0}
+#sheet{position:fixed;left:0;top:0;transform-origin:0 0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(5,27,44,.92);color:var(--text);font:14px/1.4 system-ui,sans-serif}
+#card{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:100%;overflow:auto;padding:12px 16px}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;font:700 17px monospace;color:var(--blue)}.sheethead button{min-width:44px;min-height:40px}
+.sheetrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.sheetrow button{min-height:44px;padding:8px 14px}#card .note{margin:0;text-align:center}.code{width:100%;max-width:420px}
+.view{position:relative;overflow:hidden;background:#000;border:2px solid var(--blue)}.view video{width:100%;height:100%;object-fit:cover;display:block}.view i{position:absolute;left:15%;top:15%;right:15%;bottom:15%;border:2px dashed var(--blue)}
+.note{color:var(--muted);font-size:12px;margin:8px 0}.issue{color:#f4cb89;font-size:12px}.status{font-size:12px;color:var(--muted);min-height:18px;max-width:880px;width:100%}
+@media(max-width:1000px){.layout{display:flex;flex-direction:column}.stage{order:-2}aside:last-child{order:-1;border:0}aside{border:0;border-top:1px solid var(--line)}.tools{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}.scene{display:inline-block;width:auto;margin:3px}}
+@media(max-width:600px){header{padding:8px;gap:6px}h1{display:none}header button{padding:8px;font-size:13px;flex:1 1 auto}.spacer{display:none}.stage{padding:8px 0}.stagebar,.status,.issue{padding:0 8px}aside{padding:10px 8px}}
+</style></head><body>
+<div id="game"><canvas id="board" aria-label="DOBRADINHA"></canvas></div>
+<div id="editor" hidden>
+<header><button id="menu">← Menu</button><h1>DOBRADINHA</h1><button id="open">Abrir</button><button id="save">Salvar</button><button id="original">Original</button><input id="file" type="file" accept="application/json,.json,.1bit" hidden><span class="spacer"></span><button id="scan">Ler QR</button><button id="send">Compartilhar</button><button id="export">Exportar jogo</button><button id="test" class="primary">▶ Testar</button></header>
+<div class="layout"><aside><h2>Mapas</h2><div id="maps"></div><h2>Minhas fases</h2><div id="custom"></div><h2>Coleção</h2><div id="friends"></div><h2>História</h2><div id="levels"></div><h2>Telas</h2><div id="screens"></div><div class="row"><button id="add" title="Nova fase">+ Nova</button><button id="duplicate" title="Duplicar fase">⧉</button><button id="up" title="Mover fase para cima">↑</button><button id="down" title="Mover fase para baixo">↓</button><button id="move" title="Trocar a fase de lista"></button><button id="delete" title="Excluir fase">Excluir</button></div></aside>
+<section class="stage"><div class="stagebar"><input id="name" maxlength="20" aria-label="Nome da fase"><button id="undo" title="Desfazer Ctrl+Z">↶</button><button id="redo" title="Refazer Ctrl+Shift+Z">↷</button><button id="grid" class="active">Grade</button></div><div id="wrap"><canvas id="canvas" width="352" height="208" aria-label="Editor visual"></canvas></div><div id="status" class="status" aria-live="polite"></div><div id="issues" class="issue"></div></section>
+<aside><h2>Ferramentas</h2><div id="tools" class="tools"></div><div id="props"></div><p class="note" id="hint"></p></aside></div>
+</div>
+<div id="sheet" hidden><div id="card"></div></div>
+<script type="application/json" id="project-data">__PROJECT__</script>
+<script type="application/json" id="assets-data">__ASSETS__</script>
+<script>__JSQR__</script>
+<script>
+__CODE__
+</script></body></html>
