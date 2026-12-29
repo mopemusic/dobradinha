@@ -15,7 +15,7 @@ Jogo de quebra-cabeça em 1 bit para dois personagens, Nori e Caju. Sozinho, a d
 Z desfaz, R reinicia, Esc pausa, `-` e `=` mudam o contraste.
 
 **Rotação da tela** (Opções → TELA): AUTO segue o aparelho; DEITADA 1, DEITADA 2 (de ponta-cabeça em relação à 1) e EM PE ficam presas na posição escolhida.
-No app vale para tudo. No navegador vale para o jogo; o editor continua seguindo o aparelho.
+Vale para tudo. No navegador do computador, o editor continua seguindo a janela.
 
 **Emotes:** deixe um dedo na tela (parado ou andando) e toque com outro 1, 2, 3 ou 4 vezes para soltar o 1º, 2º, 3º ou 4º emote. Fala o personagem do dedo que ficou; no modo local, os dois dedos precisam estar na mesma metade.
 O botão do balão abre a bandeja: toque solta o emote, arrastar muda a ordem. Os pontinhos mostram quantos toques.
@@ -30,7 +30,18 @@ No teclado: 1 a 8 (de cima ou do teclado numérico) seguem a ordem da bandeja, E
 | Buraco | ninguém passa; uma caixa empurrada tapa e vira ponte |
 | Rio | ninguém entra a pé; a caixa boia, é levada pela correnteza e carrega quem estiver em cima. Parada, serve de ponte. Se a água der num buraco, a caixa cai nele e tapa |
 
-## Mapa de fases (editor)
+## Criar no celular
+O editor roda na telinha do aparelho, no mesmo tamanho do jogo. Em volta ficam os controles:
+- Botões redondos: **VOLTA** (desfaz), **REFAZ**, **MENU** e **TESTA**.
+- Teclado de peças: escolha uma e toque na fase. Parede, rio, buraco e APAGA pintam enquanto o dedo corre; as outras seguem o dedo e ficam onde ele soltar.
+- **MOVE** arrasta uma peça que já está na fase. Um toque num portão ou numa saída mostra os ajustes dele.
+- Embaixo (ou à direita, deitado) aparecem só os ajustes da peça escolhida.
+- Sem espaço em volta, as peças abrem numa gaveta por cima da fase; a tela nunca encolhe.
+- **FASES** abre o mapa. Salvar, abrir e exportar ficam em MENU > PROJETO.
+
+No computador o editor é a página completa, e só nela dá para mexer nas telas de Início, Pausa e Final.
+
+## Mapa de fases (editor no computador)
 Em **Mapas**, toque num lugar vazio e em "Criar fase aqui". Arraste para mudar de lugar; toque de novo na fase escolhida para editar.
 Cada porta de saída tem um número de 1 a 4, e cada número pode levar a uma fase diferente. Com a ferramenta Porta de saída, "Escolher no mapa a próxima fase" liga as duas.
 Se Caju e Nori saírem por saídas diferentes, os dois caminhos abrem e o mapa vai para o de quem saiu por último.
@@ -63,7 +74,7 @@ As 5 portas são as mesmas para todo mundo que tem o jogo. Os dois precisam esta
 ## Arquivos
 - `index.html`: jogo + editor em um arquivo só, gerado por `node build.js`. Também abre direto do disco.
 - `src/`: código separado.
-  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `bezel*.js` aparelhos · `sound.js` sons · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` editor
+  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `bezel*.js` aparelhos · `sound.js` sons · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` regras do editor e página do computador · `editor-tela.js` editor na telinha (toque)
 - `android/`: projeto do APK. `ANDROID_JAR=... android/build.sh` gera o APK assinado.
 - `versao.json`: número e nome da versão. `versao.txt`: a versão publicada, com a assinatura.
 

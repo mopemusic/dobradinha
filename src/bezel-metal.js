@@ -3,7 +3,7 @@
 (()=>{
 const R=BEZEL.real,{ARTE,CORACAO}=BEZEL.kit,AZUL="#1d2f5e",VERM="#a8322b",OURO="#b98a2e";
 const filetes=(g,x,y,w)=>[[VERM,2],[OURO,1.3],[AZUL,.8]].reduce((p,[c,h])=>{g.fillStyle=c;g.fillRect(x,p,w,h);return p+h+1.3},y);
-BEZEL.novo({id:"metal",separado:L=>L.tipo!=="pe"&&L.swipe.length===2,nome:"METAL",fisico:true,sempre:true,roda:R.rodinha({base:"#3a3c41",dente:"#8b8e94",marca:"#ff5a48"}),desenha:(g,i)=>R.monta(g,i,{
+BEZEL.novo({id:"metal",separado:L=>L.tipo!=="pe"&&L.swipe.length===2,nome:"METAL",teclas:()=>({placa:"#97958f",cap:["#fbf9f3","#dedbd3","#aeaba3"],sinal:AZUL,capOn:["#ec6a58","#c23c30","#7d1c17"],sinalOn:"#ffe9df",letra:AZUL,luz:.7}),fisico:true,sempre:true,roda:R.rodinha({base:"#3a3c41",dente:"#8b8e94",marca:"#ff5a48"}),desenha:(g,i)=>R.monta(g,i,{
   forca:1,reflexo:.05,chanfro:1.8,borda:["#17181b","#1f2125","#8d8f93","#6d6f74"],tinta:()=>AZUL,
   botao:()=>({cap:["#ec6a58","#c23c30","#7d1c17"],sinal:"#ffe9df",poco:"#1a1b1e"}),
   corpo({S,W,H}){

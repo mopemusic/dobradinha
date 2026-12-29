@@ -37,7 +37,7 @@ function blocos(g,info){
     if(!topo&&larga){letreiro("DOBRA",(l>>1),y+2,2);letreiro("DINHA",(l>>1),y+18,2);ye=y+38;const d=sw<72?16:17;if(T.jogo)sala(xl,ye,sw,42);bs.push(["undo",xl+(sw>>1)-d,ye+16,r],["restart",xl+(sw>>1)+d,ye+16,r])}
     else{if(T.jogo)sala(xl,y,sw,sh);bs.push(["undo",l>>1,y+16,r],["restart",l>>1,y+55,r])}
     if(T.jogo)sala(xr,y,sw,sh);const roda=[xr+sw-RODA_W-3,y+7],mp=(xr+roda[0]-1)>>1;if(T.jogo)T.cheio(roda[0]-1,roda[1]-1,RODA_W+2,RODA_H+2,1,0);else nicho(...roda);
-    bs.push(["pause",mp,y+16,r],["emote",mp,y+55,r]);if(T.jogo)bs.forEach(q=>{botao(...q);T.meio(NOMES[q[0]],q[1],q[2]+r+2,0)});
+    bs.push(["pause",mp,y+16,r],["emote",mp,y+55,r]);if(T.jogo)bs.forEach(q=>{botao(...q);T.meio(NOMES[q[0]],q[1]+(larga&&!topo&&info.editor?{undo:-1,restart:1}[q[0]]||0:0),q[2]+r+2,0)});
     const p=Math.max(m.meia,y+sh+8),h=H-p-8,q1=[xl,p,sw,h],q2=[xr,p,sw,h];lago(...q1);lago(...q2);L=layout(T,m,bs,roda,[q1,q2]);
   }else if(m.tipo==="estreito"){
     {const lb=(a,x,y,r)=>{sala(x-r-2,y-r-2,2*r+5,2*r+5);botao(a,x,y,r)};L=estreito(T,m,{botao:lb,nicho:(x,y)=>sala(x-2,y-2,RODA_W+4,RODA_H+4),nome:false});for(const q of L.swipe)lago(q[0]+X,q[1]+Y,q[2],q[3])}

@@ -49,7 +49,7 @@ function classica(g,info){
     const cy=duplo?top+50:top+r,roda=[W-b-RODA_W-(m.dir>=76?10:4),top+1],mid=(mr+roda[0]-3)>>1;
     const bs=duplo?[["undo",mx-17,cy,r],["restart",mx+17,cy,r]]:[["undo",mx,cy,r],["restart",mx,cy+42,r]];
     bs.push(["pause",mid,top+r,r],["emote",mid,top+r+42,r]);
-    nicho(...roda);if(T.jogo)bs.forEach(q=>{botao(...q);rotulo(...q)});
+    nicho(...roda);if(T.jogo)bs.forEach(q=>{botao(...q);rotulo(q[0],q[1]+(duplo&&info.editor?{undo:-2,restart:2}[q[0]]||0:0),q[2],r)});
     const fy=Math.max(m.meia-10,top+84),x0=4,w=X-5-x0,xr=X2+5,wr=W-x0-xr;
     frisos(x0,w,fy);frisos(xr,wr,fy);
     const s=fy+16,h=H-s-5;descanso(x0,s,w,h);descanso(xr,s,wr,h);

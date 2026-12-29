@@ -8,10 +8,12 @@ const DOOR_CELL=["doors","gates","locks"],FLOOR=["buttons","plates","holes","riv
 // ferramenta → [camada, arte]
 const NEW={plate:["plates","plateTag"],gate:["gates","gateTag"],key:["keys","key"],lock:["locks","lock"],hole:["holes","hole"],river:["river","river"]};
 const SYMBOL=["Círculo","Quadrado","Triângulo","Cruz"],ARROW=["→","↓","←","↑"],TITLE={levels:"História",custom:"Minhas fases",friends:"Coleção"};
-let symbol=0,flowDir=0,exit=1,page=0,spot=null,linking=null,dragNode=null;
+let symbol=0,flowDir=0,trava=0,exit=1,page=0,spot=null,linking=null,dragNode=null;
 let scene=null,tool="wall",grid=true,selected=null,undo=[],redo=[],drag=false,lastCell="",saveTimer=null,BW=352,BH=208,K=1;
 const isLevel=()=>scene.type==="level",isMap=()=>scene.type==="map",current=()=>isMap()?null:isLevel()?project[scene.list][scene.index]:project.screens[scene.name];
-const status=t=>$("status").textContent=t||"";
+const status=t=>{if(TELA)tela.aviso(t);else $("status").textContent=t||""};
+const avisa=t=>TELA?tela.aviso(t):alert(t),pergunta=(t,f)=>{if(TELA)tela.pergunta(t,f);else if(confirm(t))f()};
+const limpaNome=t=>Array.from(t).filter(c=>c===" "||CHAR.includes(c)).join("").trim().slice(0,20)||"Fase";
 const keysOf=p=>p.join(","),len=t=>Array.from(t).length;
 function save(){clearTimeout(saveTimer);store.set("projeto:"+PID,project)}
 function changed(){clearTimeout(saveTimer);saveTimer=setTimeout(save,300)} // salva sozinho
@@ -26,6 +28,7 @@ function field(label,el,parent){const d=document.createElement("div");d.classNam
 function input(type,value,onChange,parent,label){let e=document.createElement("input");e.type=type;e.value=value;e.onchange=()=>onChange(e.value);return field(label,e,parent)}
 function select(options,value,onChange,parent,label){let e=document.createElement("select");for(const [v,t] of options)e.add(new Option(t,v));e.value=value;e.onchange=()=>onChange(e.value);return field(label,e,parent)}
 function rebuild(){
+ if(TELA){tela.sujo();return}
  $("maps").replaceChildren();for(const list of ["custom","friends","levels"])makeButton(TITLE[list],()=>openMap(list),$("maps"),isMap()&&scene.list===list);
  $("screens").replaceChildren();Object.entries(names).forEach(([name,title])=>makeButton(title,()=>switchScene({type:"screen",name}),$("screens"),scene.type==="screen"&&scene.name===name));
  for(const list of ["levels","custom","friends"]){$(list).replaceChildren();project[list].forEach((l,index)=>makeButton(l.name,()=>switchScene({type:"level",list,index}),$(list),isLevel()&&scene.list===list&&scene.index===index))}
@@ -137,8 +140,10 @@ function mapProps(props){
 }
 function reachable(){const list=project.levels,open=new Set([list[0].id]),todo=[list[0]];while(todo.length){const l=todo.pop();for(const e in l.next)if(!open.has(l.next[e])){open.add(l.next[e]);todo.push(list.find(x=>x.id===l.next[e]))}}return open}
 function removeLevel(list,i){
- if(!confirm("Excluir "+project[list][i].name+"?"))return;checkpoint();project[list].splice(i,1);fixWorld(project);
- if(isMap()){scene.sel=null;rebuild();draw()}else{fixScene();switchScene(scene)}
+ pergunta("Excluir "+project[list][i].name+"?",()=>{
+  checkpoint();project[list].splice(i,1);fixWorld(project);
+  if(isMap()){scene.sel=null;rebuild();draw()}else{fixScene();switchScene(scene)}
+ });
 }
 const nodeAt=(x,y)=>mapList().find(l=>l.pos[0]===page&&Math.abs(x-l.pos[1])<=18&&Math.abs(y-l.pos[2])<=18);
 function mapDown(p){
@@ -164,9 +169,12 @@ function mapUp(cancel){
  else if(d.again&&!cancel)openLevelOf(d.l);
 }
 function drawEditorMap(){
- const l=mapList();BW=320;BH=200;size();ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false;
+ BW=320;BH=200;size();ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false;
  ctx.fillStyle=LIGHT;ctx.fillRect(0,0,320,200);tiled("tiledbackground.png",0,0,320,200,.05);for(const r of FRAME)tiled("fundoemblocos.png",...r);
- font(TABNAME[scene.list],160,18,"dark",ctx);
+ pintaMapa(ctx);
+}
+function pintaMapa(ctx){
+ const l=mapList();font(TABNAME[scene.list],160,18,"dark",ctx);
  if(grid){ctx.fillStyle="#051b2c33";const [a,b,c,d]=MAPBOX;for(let x=a;x<=b;x+=16)for(let y=c;y<=d;y+=16)ctx.fillRect(x,y,1,1)}
  drawWorld(ctx,l.map(x=>({id:x.id,name:x.name,pos:x.pos,next:x.next,open:true,done:true})),page,scene.sel,0,false);
  // número da saída no começo de cada caminho, quando a fase tem mais de uma
@@ -206,6 +214,9 @@ function removeTile(l,x,y,keep=[]){
  if(isLevel()){l.players=l.players.map(a=>eq(a,p)?null:a);for(const k of LAYERS)if(!keep.includes(k))l[k]=l[k].filter(a=>!eq(a,p))}
  else{l.decor=l.decor.filter(a=>a.x!==x||a.y!==y);l.labels=l.labels.filter(a=>!(x*16>=a.x&&x*16<a.x+len(a.text)*16&&y*16>=a.y&&y*16<a.y+16))}
 }
+// O que pode dividir a mesma célula: caixa sobre botão ou boiando no rio; gente e chave sobre botão. O resto sai do lugar.
+const CONVIVE={button:["boxes","keys"],plate:["boxes","keys"],river:["boxes","gates"],gate:["river"],box:["buttons","plates","river"],p1:["buttons","plates"],p2:["buttons","plates"],key:["buttons","plates"]};
+function abre(l,t,x,y){const who=l.players.slice();removeTile(l,x,y,CONVIVE[t]||[]);if(t==="button"||t==="plate")l.players=who}
 function labelAt(x,y){return current().labels.findIndex(l=>x>=l.x&&x<l.x+len(l.text)*16&&y>=l.y&&y<l.y+16)}
 function apply(x,y,px,py){
  const l=current(),p=[x,y];if(y<0||y>12||x<(isLevel()?-1:0)||x>(isLevel()?20:19))return;
@@ -229,9 +240,7 @@ function apply(x,y,px,py){
  if(tool==="erase"){removeTile(l,x,y);selected=null;}
  else if(tool==="wall"){removeTile(l,x,y);l.walls.push([x*16,y*16,16,Math.min(16,200-y*16)]);selected=null}
  else if(isLevel()){
-  // O que pode dividir a mesma célula: caixa sobre botão ou boiando no rio; gente e chave sobre botão.
-  const keep={button:["boxes","keys"],plate:["boxes","keys"],river:["boxes","gates"],gate:["river"],box:["buttons","plates","river"],p1:["buttons","plates"],p2:["buttons","plates"],key:["buttons","plates"]}[tool]||[];
-  const who=l.players.slice();removeTile(l,x,y,keep);selected=null;if(tool==="button"||tool==="plate")l.players=who;
+  abre(l,tool,x,y);selected=null;
   if(tool==="p1"||tool==="p2")l.players[tool==="p1"?0:1]=p;
   if(tool==="box")l.boxes.push(p);
   if(tool==="button")l.buttons.push(p);
@@ -239,7 +248,7 @@ function apply(x,y,px,py){
   if(tool==="hole")l.holes.push(p);
   if(tool==="river")l.river.push([x,y,flowDir]);
   if(tool==="plate")l.plates.push([x,y,symbol]);if(tool==="key"||tool==="lock")l[NEW[tool][0]].push([x,y,0]);
-  if(tool==="gate"){l.gates.push([x,y,symbol,Math.max(1,l.plates.filter(a=>a[2]===symbol).length),0]);selected={kind:"gate",index:l.gates.length-1}}
+  if(tool==="gate"){l.gates.push([x,y,symbol,Math.max(1,l.plates.filter(a=>a[2]===symbol).length),trava]);selected={kind:"gate",index:l.gates.length-1}}
  }else{wallRemove(l,x,y);l.decor=l.decor.filter(a=>a.x!==x||a.y!==y);if(SPR[tool])l.decor.push({sprite:SPR[tool],x,y})}
  // Porta que exigia todos os botões continua exigindo todos.
  if(isLevel()&&l.buttons.length!==nb)l.doors.forEach(d=>{if(d[3]&&d[2]===nb)d[2]=l.buttons.length});
@@ -254,10 +263,16 @@ cv.onpointermove=e=>{const p=pointer(e);if(isMap()){mapMove(p);return}status("C�
   }
   lastCell=k;apply(p.x,p.y,p.px,p.py)}};
 cv.onpointerup=cv.onpointercancel=e=>{if(isMap())mapUp(e.type==="pointercancel");drag=false;lastCell=""};
-function sprite(name,x,y){let im=imgs[name];if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x,y)}
+function sprite(name,x,y,g=ctx){let im=imgs[name];if(im&&im.complete&&im.naturalWidth)g.drawImage(im,x,y)}
 function tiled(name,x,y,w,h,alpha=1){const im=imgs[name];if(!im||!im.naturalWidth)return;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.fillStyle=ctx.createPattern(im,"repeat");ctx.fillRect(0,0,w,h);ctx.restore()}
 function text(t,x,y,ink){const im=ink==="light"?lightFont:darkFont;if(!im)return;Array.from(t).forEach((c,i)=>{const k=CHAR.indexOf(c);if(k>=0)ctx.drawImage(im,(k%8)*16,Math.floor(k/8)*16,16,16,x+i*16,y,16,16)})}
+function pintaPecas(l,ctx){
+  l.river.forEach(p=>blit(art.river[p[2]][0],p[0]*16,p[1]*16,ctx));l.holes.forEach(p=>blit(art.hole,p[0]*16,p[1]*16,ctx));
+  l.plates.forEach(p=>blit(art.plateTag[p[2]],p[0]*16,p[1]*16,ctx));l.gates.forEach(p=>{const r=l.river.find(q=>eq(q,p));blit((r?art.sluiceTag[r[2]%2]:art.gateTag)[p[2]],p[0]*16,p[1]*16,ctx)});for(const k of ["lock","key"])l[k+"s"].forEach(p=>blit(art[k],p[0]*16,p[1]*16,ctx));
+l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16,ctx));l.boxes.forEach(p=>l.river.some(q=>eq(q,p))?blit(art.float,p[0]*16,p[1]*16,ctx):sprite(SPR.box,p[0]*16,p[1]*16,ctx));l.doors.forEach(p=>{sprite(SPR.door,p[0]*16,p[1]*16,ctx);if(p[3]&&(tool==="door"||l.doors.some(d=>d[3]>1)))font(String(p[3]),p[0]*16+11,p[1]*16,"light",ctx)});l.players.forEach((p,i)=>{if(p)sprite(SPR["p"+(i+1)],p[0]*16,p[1]*16,ctx)});
+}
 function draw(){
+ if(TELA){tela.sujo();return}
  if(isMap()){drawEditorMap();return}
  const l=current(),off=isLevel()?16:0;BW=isLevel()?352:320;BH=isLevel()?208:200;size();ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false;
  ctx.fillStyle="#17364c";ctx.fillRect(0,0,BW,BH);ctx.save();ctx.translate(off,0);
@@ -265,9 +280,7 @@ function draw(){
  for(const r of l.walls)tiled("fundoemblocos.png",...r);
  if(isLevel()){
   text(l.name,160-len(l.name)*8,0,"light");
-  l.river.forEach(p=>blit(art.river[p[2]][0],p[0]*16,p[1]*16,ctx));l.holes.forEach(p=>blit(art.hole,p[0]*16,p[1]*16,ctx));
-  l.plates.forEach(p=>blit(art.plateTag[p[2]],p[0]*16,p[1]*16,ctx));l.gates.forEach(p=>{const r=l.river.find(q=>eq(q,p));blit((r?art.sluiceTag[r[2]%2]:art.gateTag)[p[2]],p[0]*16,p[1]*16,ctx)});for(const k of ["lock","key"])l[k+"s"].forEach(p=>blit(art[k],p[0]*16,p[1]*16,ctx));
-l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16));l.boxes.forEach(p=>l.river.some(q=>eq(q,p))?blit(art.float,p[0]*16,p[1]*16,ctx):sprite(SPR.box,p[0]*16,p[1]*16));l.doors.forEach(p=>{sprite(SPR.door,p[0]*16,p[1]*16);if(p[3]&&(tool==="door"||l.doors.some(d=>d[3]>1)))font(String(p[3]),p[0]*16+11,p[1]*16,"light",ctx)});l.players.forEach((p,i)=>{if(p)sprite(SPR["p"+(i+1)],p[0]*16,p[1]*16)});
+  pintaPecas(l,ctx);
  }else{for(const d of l.decor)sprite(d.sprite,d.x*16,d.y*16);for(const a of l.labels)text(a.text,a.x,a.y,a.ink)}
  if(grid){ctx.fillStyle="#051b2c55";for(let x=-off;x<320+off;x+=16)ctx.fillRect(x,0,1/K,BH);for(let y=0;y<BH;y+=16)ctx.fillRect(-off,y,BW,1/K)}
  if(isLevel()){ctx.strokeStyle="#ffdf8b";ctx.lineWidth=1;ctx.strokeRect(-.5,.5,321,200)}
@@ -275,15 +288,17 @@ l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16));l.boxes.forEach(p=>l.ri
  ctx.restore()
 }
 function blankLevel(list){let n=project[list].length+1;const word=list==="custom"?"Minha ":"Fase ";while(project[list].some(l=>l.name===word+n))n++;return {id:newId(),next:{},pos:freeSlot(project[list]),plates:[],gates:[],keys:[],locks:[],holes:[],river:[],name:word+n,walls:[[0,0,320,16],[0,192,320,8],[0,16,16,176],[304,16,16,176]],players:[[3,5],[3,7]],boxes:[],buttons:[],doors:[]}}
-$("name").onchange=e=>{if(isLevel())mutate(()=>current().name=Array.from(e.target.value).filter(c=>c===" "||CHAR.includes(c)).join("").slice(0,20)||"Fase")};
+$("name").onchange=e=>{if(isLevel())mutate(()=>current().name=limpaNome(e.target.value))};
 $("add").onclick=()=>{ // entra no fim do caminho: a última fase passa a levar a ela
  const list=scene.list==="levels"?"levels":"custom",all=project[list],last=all[all.length-1],e=last&&freeExit(last);
  const l=createAt(list,isMap()&&scene.list===list?freeSlot(all,page):freeSlot(all),e&&!isMap()?{id:last.id,exit:e}:null);openIn(list,l);
 };
 const openIn=(list,l)=>switchScene({type:"level",list,index:project[list].indexOf(l)});
-$("duplicate").onclick=()=>{if(!isLevel())return;checkpoint();const l=copy(current());l.name=(l.name+" copia").slice(0,20);l.id=newId();l.next={};const to=scene.list==="friends"?"custom":scene.list,i=to===scene.list?scene.index+1:project[to].length;l.pos=freeSlot(project[to]);project[to].splice(i,0,l);switchScene({type:"level",list:to,index:i})};
+function duplica(list,o){checkpoint();const l=copy(o);l.name=(l.name+" copia").slice(0,20);l.id=newId();l.next={};delete l.was;const to=list==="friends"?"custom":list,i=to===list?project[list].indexOf(o)+1:project[to].length;l.pos=freeSlot(project[to]);project[to].splice(i,0,l);return [to,l]}
+function mudaLista(list,l){checkpoint();const to=list==="custom"?"levels":"custom";project[list].splice(project[list].indexOf(l),1);l.next={};l.pos=freeSlot(project[to]);project[to].push(l);fixWorld(project);return [to,l]}
+$("duplicate").onclick=()=>{if(isLevel())openIn(...duplica(scene.list,current()))};
 $("delete").onclick=()=>{if(!isLevel()||$("delete").disabled)return;removeLevel(scene.list,scene.index)};
-$("move").onclick=()=>{if(!isLevel()||$("move").disabled)return;checkpoint();const to=scene.list==="custom"?"levels":"custom",[l]=project[scene.list].splice(scene.index,1);l.next={};l.pos=freeSlot(project[to]);project[to].push(l);fixWorld(project);switchScene({type:"level",list:to,index:project[to].length-1})};
+$("move").onclick=()=>{if(isLevel()&&!$("move").disabled)openIn(...mudaLista(scene.list,current()))};
 for(const [id,delta] of [["up",-1],["down",1]])$(id).onclick=()=>{if(!isLevel())return;const a=project[scene.list],n=scene.index+delta;if(n<0||n>=a.length)return;checkpoint();[a[scene.index],a[n]]=[a[n],a[scene.index]];switchScene({type:"level",list:scene.list,index:n})};
 $("undo").onclick=()=>history("undo");$("redo").onclick=()=>history("redo");$("grid").onclick=()=>{grid=!grid;$("grid").classList.toggle("active",grid);draw()};
 window.addEventListener("keydown",e=>{if(mode==="editor"&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!["INPUT","TEXTAREA"].includes(e.target.tagName)){e.preventDefault();history(e.shiftKey?"redo":"undo")}});
@@ -298,13 +313,13 @@ function buildGame(){
  return SOURCE.replace(/(<script type="application\/json" id="project-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+safeJSON(p)+b);
 }
 $("save").onclick=()=>{download("dobradinha-projeto.json",JSON.stringify(project,null,2),"application/json");status("Projeto salvo.")};
-$("open").onclick=()=>{if(confirm("Abrir outro projeto? O atual será substituído."))$("file").click()};
-$("file").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const p=JSON.parse(await f.text());if(!validateProject(p))throw Error("Formato de projeto inválido.");checkpoint();project=normalize(p);changed();switchScene({type:"level",list:"levels",index:0});status("Projeto aberto.")}catch(err){alert(err.message)}finally{e.target.value=""}};
-$("original").onclick=()=>{if(!confirm("Voltar a História e as Telas ao original? Suas fases em Minhas fases ficam."))return;checkpoint();const {custom,friends}=project;project=Object.assign(copy(ORIGINAL),{custom,friends});changed();switchScene({type:"level",list:"levels",index:0});status("Original restaurado.")};
-$("export").onclick=()=>{if(project.levels.some(l=>!cleanLevel(l))){alert("Todas as fases da História precisam dos dois jogadores e de uma porta de saída.");return}download("dobradinha.html",buildGame(),"text/html");status("Jogo exportado.")};
-$("test").onclick=()=>{if(isMap()){const s=mapSel(),l=s&&cleanLevel(s);if(l)startTest({level:l});else alert(s?"Esta fase ainda precisa dos dois jogadores e de uma porta de saída.":"Escolha uma fase no mapa.");return}if(!isLevel()){startTest({screen:scene.name});return}const l=cleanLevel(current());if(!l){alert("Posicione os dois jogadores e uma porta de saída.");return}startTest({level:l})};
+$("open").onclick=()=>pergunta("Abrir outro projeto? O atual será substituído.",()=>$("file").click());
+$("file").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const p=JSON.parse(await f.text());if(!validateProject(p))throw Error("Formato de projeto inválido.");checkpoint();project=normalize(p);changed();switchScene({type:"level",list:"levels",index:0});status("Projeto aberto.")}catch(err){avisa(err.message)}finally{e.target.value=""}};
+$("original").onclick=()=>pergunta(TELA?"Voltar a História ao original?":"Voltar a História e as Telas ao original? Suas fases em Minhas fases ficam.",()=>{checkpoint();const {custom,friends}=project;project=Object.assign(copy(ORIGINAL),{custom,friends});changed();switchScene({type:"level",list:"levels",index:0});status("Original restaurado.")});
+$("export").onclick=()=>{if(project.levels.some(l=>!cleanLevel(l))){avisa("Todas as fases da História precisam dos dois jogadores e de uma porta de saída.");return}download("dobradinha.html",buildGame(),"text/html");status("Jogo exportado.")};
+$("test").onclick=()=>{if(isMap()){const s=mapSel(),l=s&&cleanLevel(s);if(l)startTest({level:l});else avisa(s?"Esta fase ainda precisa dos dois jogadores e de uma porta de saída.":"Escolha uma fase no mapa.");return}if(!isLevel()){startTest({screen:scene.name});return}const l=cleanLevel(current());if(!l){avisa("Posicione os dois jogadores e uma porta de saída.");return}startTest({level:l})};
  // compartilhar: a fase aberta ou a escolhida no mapa
-$("send").onclick=()=>{if(!shareLevel(isMap()?mapSel():current()))alert("Posicione os dois jogadores e uma porta de saída antes de compartilhar.")};
+$("send").onclick=()=>{if(!shareLevel(isMap()?mapSel():current()))avisa("Posicione os dois jogadores e uma porta de saída antes de compartilhar.")};
 $("scan").onclick=scanLevel;
 $("menu").onclick=()=>api.leave();
 // A tela do editor também só amplia por números inteiros de pixels físicos.
@@ -318,12 +333,13 @@ function size(){
  $("editor").style.setProperty("--icon",16*Math.max(1,Math.round(1.5*r))/r+"px");
 }
 new ResizeObserver(()=>{if(scene)draw()}).observe($("wrap"));
+/*TELA*/
 const api={
  open(){
   if(!scene){if(!project.custom.length){scene={type:"level",list:"custom",index:0};project.custom.push(blankLevel("custom"))}scene={type:"level",list:"custom",index:0}}
   fixScene();rebuild();draw();
  },
- leave(){save();go("start")},forget(){undo=[];redo=[]},show(list,index){switchScene({type:"level",list,index})},status,buildGame,get scene(){return scene},get spot(){return spot},get linking(){return linking}
+ leave(){save();tela.fecha();go("start")},tela,forget(){undo=[];redo=[]},show(list,index){switchScene({type:"level",list,index})},status,buildGame,get scene(){return scene},get spot(){return spot},get linking(){return linking}
 };
 return api;
 })();

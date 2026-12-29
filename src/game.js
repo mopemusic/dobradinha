@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const ASSETS=JSON.parse($("assets-data").textContent), ORIGINAL=normalize(JSON.parse($("project-data").textContent));
 const TILE=16,WIDTH=320,HEIGHT=200,SPEED=100,STEP_MS=TILE/SPEED*1000,FADE_MS=1000,FLOW_MS=480,DARK="#051b2c",LIGHT="#8bc8fe";
 const CHARS="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,;:?!-_~#\"'&()[]|`\\/@°+=*$£€<>";
-const TOUCH=matchMedia("(pointer:coarse)").matches;
+const TOUCH=matchMedia("(pointer:coarse)").matches,TELA=TOUCH; // no toque o editor mora dentro do aparelho
 const copy=o=>JSON.parse(JSON.stringify(o)), same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1], keyOf=p=>p[0]+","+p[1];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem("1bit:"+k));return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem("1bit:"+k,JSON.stringify(v))}catch(e){}}};
@@ -229,9 +229,9 @@ function fit(w,h){
 let bezel=null,bezels={}; // bezel: posição dos botões, da roda e da bandeja
 const modelo=()=>BEZEL.acha(settings.bezel);
 function casco(jogo){
-  const ap=modelo(),k=ap.fisico?"unico":(ap.sempre||jogo)+":"+emoteAt(0); // o realista não mostra o emote no botão
+  const ap=modelo(),ed=mode==="editor",k=ed?"editor":ap.fisico?"unico":(ap.sempre||jogo)+":"+emoteAt(0); // o realista não mostra o emote no botão
   if(bezels.de!==ap)bezels={de:ap};
-  return bezels[k]||(bezels[k]=BEZEL.cria(ap,{VW,VH,OX,OY,S,CT,CB,jogo:ap.sempre||jogo,emote:EMOTES[emoteAt(0)],alvo:44*(window.devicePixelRatio||1)/S}));
+  return bezels[k]||(bezels[k]=BEZEL.cria(ap,{VW,VH,OX,OY,S,CT,CB,editor:ed,jogo:ap.sempre||jogo,emote:EMOTES[emoteAt(0)],alvo:44*(window.devicePixelRatio||1)/S}));
 }
 function nextBezel(){
   const ids=BEZEL.lista.map(a=>a.id).concat("sem");settings.bezel=ids[(ids.indexOf(settings.bezel)+1)%ids.length];store.set("opcoes",settings);refit();
@@ -249,7 +249,7 @@ function tile(name,x,y,w,h,alpha=1){
 // O que está em volta da fase não muda: é pintado uma vez e fica na tela. A cada quadro só a fase é redesenhada.
 let pintado="",inteiro=true,fora=false;const cena=document.createElement("canvas");cena.width=cena.height=1;
 function backdrop(key,walls,sobe=0){
-  const ap=modelo(),corpo=ap&&casco(mode==="play");if(ap)key+=":"+ap.id+(mode==="play")+emoteAt(0);
+  const ap=modelo(),ed=mode==="editor";let corpo=ap&&casco(mode==="play"||ed);if(ap&&ed)corpo=editor.tela.corpo(corpo);if(ap)key+=":"+ap.id+(mode==="play")+emoteAt(0);
   if(bgKey!==key){
     bgKey=key;bgx.fillStyle=DARK;bgx.fillRect(0,0,VW,VH);bgx.save();bgx.translate(OX,OY);
     bgx.beginPath();bgx.rect(0,0,WIDTH,HEIGHT);bgx.clip();
@@ -257,6 +257,7 @@ function backdrop(key,walls,sobe=0){
     for(const [x,y,w,h] of walls)tile("fundoemblocos.png",x,y-sobe,w,h);
     bgx.restore();
     if(ap&&!ap.fisico)bgx.drawImage(corpo.canvas,0,0);
+    if(!ap&&ed){bgx.save();bgx.translate(OX,OY);editor.tela.pintaTeclas(bgx);bgx.restore()}
     if(ap&&ap.fisico){ // fundo da fase já no tamanho final, com o reflexo do vidro: a cada quadro é só copiar
       if(cena.width!==WIDTH*S)cena.width=WIDTH*S;if(cena.height!==HEIGHT*S)cena.height=HEIGHT*S;
       const g=cena.getContext("2d",{alpha:false}),y=Math.max(0,-OY),h=Math.min(HEIGHT,VH-OY)-y;
@@ -588,7 +589,7 @@ let chosen=0,optionsFrom="start";
 const screen=()=>SCREENS[mode]?{walls:FRAME,decor:[],labels:SCREENS[mode]()}:project.screens[mode];
 const menuItems=()=>{const s=screen();return s?s.labels.filter(l=>l.action!=="none"&&l.text).sort((a,b)=>a.y-b.y||a.x-b.x):[]};
 function go(m){
-  clearInput();held=null;if(m==="editor"){mode=m;root.hidden=true;$("editor").hidden=false;editor.open();return}
+  clearInput();held=null;if(m==="editor"){mode=m;tray.open=false;bgKey="";root.hidden=!TELA;$("editor").hidden=TELA;editor.open();if(TELA&&!settings.criar){settings.criar=true;store.set("opcoes",settings);toast("ESCOLHA UMA PECA","E TOQUE NA FASE")}return}
   const entering=m==="map"&&mode!=="map";mode=m;chosen=0;bgKey="";dirty=true;tray.open=false;if(m==="end"&&!test)sound("end");root.hidden=false;$("editor").hidden=true;
   if(m==="map"){if(!tabs().includes(map.tab))map.tab=tabs()[0];if(entering)shareMap(true);else shareMap()}
   if(m==="door")chosen=door-1;
@@ -617,7 +618,7 @@ function activate(a){
 // Devolve false só quando não há para onde voltar (o app Android então fecha).
 function back(){
   if(sheet){closeSheet();return true}
-  if(mode==="editor"){editor.leave();return true}
+  if(mode==="editor"){if(!TELA||!editor.tela.volta())editor.leave();return true}
   if(test&&(test.screen||mode==="pause")){leaveTest("");return true}
   if(mode==="start")return false;
   sound("back");
@@ -716,6 +717,7 @@ function drawPlay(now){
 function drawHud(h){
   ctx.fillStyle=DARK;ctx.fillRect(h.x,h.y,h.w,h.h);if(h.w>16)frame(h.x,h.y,h.w,h.h,LIGHT);
   const x=h.x+((h.w-9)>>1),y=h.y+((h.h-8)>>1);
+  if(mode==="editor"){ctx.fillStyle=LIGHT;BEZEL.kit.EDICAO[h.a].forEach((r,j)=>{for(let i=0;i<9;i++)if(r[i]==="#")ctx.fillRect(x+i,y+j,1,1)});return}
   if(h.a!=="emote"){icon(h.a==="restart"?"redo":h.a,x,y,LIGHT);return}
   // Balãozinho com o emote padrão dentro: mostra o que o gesto manda com um toque.
   if(h.w>16){speech(h.x+(h.w>>1),h.y+(h.h>>1)+7);blit(art.emote[emoteAt(0)],x,h.y+(h.h>>1)-6)}else{ctx.fillStyle=LIGHT;ctx.fillRect(h.x+1,h.y+1,14,11);ctx.fillRect(h.x+6,h.y+12,3,1);ctx.fillRect(h.x+7,h.y+13,1,1);blit(art.emote[emoteAt(0)],h.x+3,h.y+3)}
@@ -781,14 +783,14 @@ function drawJoystick(t){
   const a=(t.x-t.ax)*u,b=(t.y-t.ay)*u,m=Math.max(1,Math.hypot(a,b)/Math.max(1,R-k));disc(Math.round(x+a/m),Math.round(y+b/m),k,LIGHT);
 }
 function render(now){
-  if(mode==="editor"||!ready)return;
+  if((mode==="editor"&&!TELA)||!ready)return;
   const lines=play==="online"&&net.stale?["RECONECTANDO..."]:now<toastEnd?toastText:null;
-  const solto=(!!lines&&lines.some(l=>l.length>18))||tray.open||!!wheeling||(settings.ctl==="joy"&&touches.size>0),chave=[mode==="play",settings.bezel,settings.contrast,emoteAt(0),mode==="play"?"":play].join();
+  const solto=(!!lines&&lines.some(l=>l.length>18))||tray.open||!!wheeling||(settings.ctl==="joy"&&touches.size>0),chave=[mode==="play",mode==="editor"&&editor.tela.versao,settings.bezel,settings.contrast,emoteAt(0),mode==="play"?"":play].join();
   inteiro=solto||fora||pintado!==chave;fora=solto;pintado=chave;ctx.save();
-  if(mode==="play")drawPlay(now);else drawMenu(now);
+  if(mode==="play")drawPlay(now);else if(mode==="editor")editor.tela.desenha();else drawMenu(now);
   if(mode==="map"&&play==="online")drawHud(mapEmote);
   if(tray.open)drawTray();
-  drawWheel();
+  if(mode!=="editor"||(bezel&&bezel.roda))drawWheel();
   if(lines){
     const w=Math.max(...lines.map(l=>l.length))*16+16,h=lines.length*18+8,x=160-w/2,y=mode==="play"?HEIGHT-h-12:80-h/2;
     ctx.fillStyle=LIGHT;ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=DARK;ctx.fillRect(x,y,w,h);lines.forEach((l,i)=>font(l,160,y+5+i*18));
@@ -798,10 +800,10 @@ function render(now){
   if(real){for(const f of casco(true).sombra)ctx.drawImage(...f)}
   ctx.restore();
 }
-let lastBeat=-1;
+let lastBeat=-1,avisoVisto=0;
 function tick(now){
   requestAnimationFrame(tick);
-  if(mode==="editor")return;
+  if(mode==="editor"){if(TELA&&(dirty||wheeling||toastEnd>avisoVisto)){if(now>toastEnd)avisoVisto=toastEnd;dirty=false;render(now)}return}
   if(mode==="play"){attempt(0,now,true);attempt(1,now,true)}
   runRiver(now);
   // Parado, redesenha só 10x por segundo; em movimento, na taxa máxima da tela.
@@ -812,6 +814,7 @@ function tick(now){
 // ===== TECLADO =====
 addEventListener("keydown",e=>{
   if(sheet){if(e.code==="Escape"){e.preventDefault();closeSheet()}return}
+  if(mode==="editor"&&TELA&&e.code==="Escape"){e.preventDefault();back();return}
   if(mode==="editor"||e.ctrlKey||e.metaKey||e.altKey)return;
   const c=e.code,dir=KEYS[c];
   const num=/^(Digit|Numpad)[1-8]$/.test(c)?+c.slice(-1):0;
@@ -862,9 +865,10 @@ board.addEventListener("pointerdown",e=>{
   const r=(window.devicePixelRatio||1)/S,x=c.x*r-OX,y=c.y*r-OY;dirty=true;
   // Outro dedo do mesmo toque múltiplo: não vale como botão nem slider.
   const fresh=mode==="play"&&[...touches.values()].some(t=>!t.used&&when(e)-t.at<150&&junto(t,{half:x<WIDTH/2?0:1}));
-  if(!wheeling&&!fresh&&inBox(x,y,wheelBox())){
+  if(!wheeling&&!fresh&&(mode!=="editor"||(bezel&&bezel.roda))&&inBox(x,y,wheelBox())){
     wheeling={id:e.pointerId,x,y,from:settings.contrast,used:false};try{board.setPointerCapture(e.pointerId)}catch(x){}return;
   }
+  if(mode==="editor"){if(editor.tela.desce(x,y,e.pointerId))try{board.setPointerCapture(e.pointerId)}catch(x){}return}
   if(tray.open){
     const p=trayPos(),n=trayCell(x,y);if(held)return;
     if(n>=0){held={id:e.pointerId,n,x,y,sx:x,sy:y,on:false};try{board.setPointerCapture(e.pointerId)}catch(x){}return}
@@ -909,6 +913,7 @@ board.addEventListener("pointermove",e=>{
     if(held.on){const n=trayCell(held.x,held.y);if(n>=0&&n!==held.n){moveEmote(held.n,n);held.n=n}}
     return;
   }
+  if(mode==="editor"){const r=(window.devicePixelRatio||1)/S;editor.tela.anda(c.x*r-OX,c.y*r-OY,e.pointerId);return}
   const t=touches.get(e.pointerId);if(!t)return;
   t.x=c.x;t.y=c.y;let dx=t.x-t.ax,dy=t.y-t.ay;const joy=settings.ctl==="joy",dist=Math.hypot(dx,dy);
   if(joy){
@@ -929,6 +934,7 @@ board.addEventListener("pointermove",e=>{
 const lift=e=>{
   if(wheeling&&e.pointerId===wheeling.id){if(!wheeling.used&&e.type==="pointerup")wheelTo(wheeling.y);wheeling=null;dirty=true;return}
   if(held&&held.id===e.pointerId){const h=held;held=null;dirty=true;if(!h.on&&e.type==="pointerup"){tray.open=false;sendEmote(emoteWho(),emoteAt(h.n))}return}
+  if(mode==="editor"){editor.tela.sobeDedo(e.pointerId,e.type!=="pointerup");return}
   const c=at(e),t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);dirty=true;
   if(t.n)falaPar();
   const now=when(e);if(t.used||t.n||e.type!=="pointerup"||now-t.at>=TOQUE)return;
@@ -956,4 +962,4 @@ function boot(){
     if(window.App&&App.pronto)requestAnimationFrame(()=>requestAnimationFrame(()=>App.pronto())); // já desenhou sem erro: o app pode confiar nesta versão
   }).catch(console.error);
 }
-window.jogo={get mode(){return mode},get state(){return game&&copy(game.state)},get cur(){return cur},get play(){return play},get active(){return active},get scale(){return {S,VW,VH,OX,OY,CT,CB}},get map(){return Object.assign({},map,{list:mapList()})},get progress(){return progress},activate,mapSelect,act,get turn(){return turn},get bezel(){return bezel&&Object.assign({id:modelo().id},bezel)},get wheel(){return {x:wheelX(),y:wheelY(),w:WHEEL.w,h:WHEEL.h}},encodeLevel,decodeLevel,qrMatrix,shareLevel,scanLevel,receiveLevel,collect,get sheet(){return !!sheet},get suggestions(){return suggestions},get bubbles(){return bubbles},get tray(){return Object.assign({open:!!tray.open},trayPos())},get settings(){return settings},openLevel,Puzzle,cleanLevel,get hud(){return hud},get host(){return net.host},get p2p(){return net.p2p},get project(){return project},net};
+window.jogo={get tela(){return editor.tela.estado},get mode(){return mode},get state(){return game&&copy(game.state)},get cur(){return cur},get play(){return play},get active(){return active},get scale(){return {S,VW,VH,OX,OY,CT,CB}},get map(){return Object.assign({},map,{list:mapList()})},get progress(){return progress},activate,mapSelect,act,get turn(){return turn},get bezel(){return bezel&&Object.assign({id:modelo().id},bezel)},get wheel(){return {x:wheelX(),y:wheelY(),w:WHEEL.w,h:WHEEL.h}},encodeLevel,decodeLevel,qrMatrix,shareLevel,scanLevel,receiveLevel,collect,get sheet(){return !!sheet},get suggestions(){return suggestions},get bubbles(){return bubbles},get tray(){return Object.assign({open:!!tray.open},trayPos())},get settings(){return settings},openLevel,Puzzle,cleanLevel,get hud(){return hud},get host(){return net.host},get p2p(){return net.p2p},get project(){return project},net};

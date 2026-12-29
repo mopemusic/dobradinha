@@ -3,7 +3,7 @@
 (()=>{
 const R=BEZEL.real,{ARTE}=BEZEL.kit,NOITE="#14263a",CEU="#a9d2f5";
 const lado=(x,F)=>x<F.X+160;
-BEZEL.novo({id:"dobravel",separado:true,nome:"DOBRAVEL",fisico:true,sempre:true,roda:R.rodinha({base:"#1a3048",dente:"#5f86a8",marca:"#d8eeff"}),desenha:(g,i)=>R.monta(g,i,{
+BEZEL.novo({id:"dobravel",separado:true,nome:"DOBRAVEL",teclas:c=>c?{placa:"#93c0e6",cap:["#e2f2ff","#b4d8f6","#86b4da"],sinal:NOITE,capOn:["#2f4d6b","#1b3149","#0c1826"],sinalOn:"#cfe8ff",letra:NOITE,luz:.6}:{placa:"#0e1c2c",cap:["#35516d","#1f3750","#101f30"],sinal:CEU,capOn:["#f2faff","#bfe0fa","#7fb0d9"],sinalOn:NOITE,letra:CEU,luz:.22},fisico:true,sempre:true,roda:R.rodinha({base:"#1a3048",dente:"#5f86a8",marca:"#d8eeff"}),desenha:(g,i)=>R.monta(g,i,{
   forca:1.1,reflexo:.045,chanfro:1.6,borda:["#04080d","#08111b","#dcefff","#86aac8"],tinta:(x,F)=>lado(x,F)?CEU:NOITE,
   botao:(a,x,F)=>lado(x,F)?{cap:["#e9f6ff",CEU,"#6e9fc8"],sinal:NOITE,poco:"#050b12",luz:.8}:{cap:["#3d5c7d","#1b3149","#0a1420"],sinal:"#cfe8ff",poco:"#5d83a5",luz:.45},
   corpo({S,W,H,X}){

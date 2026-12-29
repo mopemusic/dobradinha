@@ -62,8 +62,8 @@ function folha(info){
   T.meio=(s,cx,y,c,k=1)=>T.texto(s,inteiro(cx-T.largura(s,k)/2),y,c,k);
   // Miolo do botão: ícone de 9×8 ou o balão com o primeiro emote.
   T.icone=(a,cx,cy,um,r=14)=>{ // em botão pequeno (r<12) o emote vai sem balão
-    if(a==="emote"&&r<12){T.arte(T.emote,cx-4,cy-3,um);return}
-    if(a!=="emote"){T.arte(ICONE[a],cx-4,cy-4,um);return}
+    if(a==="emote"&&!ICONE.emote&&r<12){T.arte(T.emote,cx-4,cy-3,um);return}
+    if(a!=="emote"||ICONE.emote){T.arte(ICONE[a],cx-4,cy-4,um);return}
     T.cheio(cx-7,cy-7,15,11,1,um);T.ret(cx-1,cy+4,3,1,um);T.p(cx,cy+5,um);T.arte(T.emote,cx-4,cy-5,1-um);
   };
   T.parafuso=(cx,cy,um,k=1)=>{T.disco(cx,cy,4,um);T.disco(cx,cy,3,1-um);for(let i=-2;i<=2;i++){T.p(cx+i,cy-i*k,um);if(i<2)T.p(cx+i+1,cy-i*k,um)}};
@@ -83,6 +83,10 @@ function almofada(T,x,y,w,h,n,cor,borda=true){
   T.cheio(x+3,y+3,w-6,h-6,7,(X,Y)=>{const i=X-x-a,j=Y-y-b;if(i%n||j%n||((i+j)/n&1))return -1;return typeof c==="function"?c(X,Y):c});
   if(borda)T.linha(x,y,w,h,9,(X,Y)=>(X-x+Y-y)&1?-1:typeof c==="function"?c(X,Y):c);
 }
+// No editor os mesmos quatro botões têm outro papel; o desenho do corpo é um só.
+const EDICAO={undo:ICONE.undo,restart:[".....#...",".....##..",".#######.","#....##..","#....#...","#........","#........","######..."],
+  emote:[".........","#########",".........",".........","#########",".........",".........","#########"],pause:["..##.....","..####...","..######.","..#######","..#######","..######.","..####...","..##....."]};
+function papeis(ed){Object.assign(NOMES,ed?{undo:"VOLTA",restart:"REFAZ",emote:"MENU",pause:"TESTA"}:JOGO.nomes);if(ed)Object.assign(ICONE,EDICAO);else{Object.assign(ICONE,JOGO.icones);delete ICONE.emote}}
 const NOMES={undo:"VOLTA",restart:"ZERA",emote:"EMOTE",pause:"PAUSA"};
 // Que tipo de corpo cabe nesta tela.
 function medir(T){
@@ -121,8 +125,10 @@ function faixa(T,m,e){ // só sobra em cima e embaixo (tablet deitado): botões 
 }
 
 // Tela larga demais: o aparelho acaba a LADO px da fase, com cantos redondos, em vez de esticar.
+const JOGO={nomes:Object.assign({},NOMES),icones:Object.assign({},ICONE)};
 const LADO=112,lista=[];
-function cria(ap,info){
+function cria(ap,info){papeis(info.editor);try{return corpo(ap,info)}finally{papeis(false)}}
+function corpo(ap,info){
   const corta=Math.max(0,info.OX-LADO),k=ap.fisico?info.S:1,q=document.createElement("canvas"),W=info.VW*k,H=info.VH*k;
   q.width=W;q.height=H;const g=q.getContext("2d");
   const pronto=L=>(L.dupla=typeof ap.separado==="function"?ap.separado(L):!!ap.separado,{canvas:q,layout:L,sombra:L.sombra||null,vidro:L.vidro});
@@ -136,5 +142,5 @@ function cria(ap,info){
   return pronto(L);
 }
 return {lista,novo:ap=>{lista.push(ap)},acha:id=>lista.find(a=>a.id===id)||null,cria,
-  kit:{FW,FH,RODA_W,RODA_H,LETRAS,ICONE,CORACAO,ARTE,NOMES,hachura,inteiro,canto,folha,almofada,medir,layout,estreito,fino,faixa}};
+  kit:{EDICAO,FW,FH,RODA_W,RODA_H,LETRAS,ICONE,CORACAO,ARTE,NOMES,hachura,inteiro,canto,folha,almofada,medir,layout,estreito,fino,faixa}};
 })();

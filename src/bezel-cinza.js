@@ -4,7 +4,7 @@
 const R=BEZEL.real,{ARTE,CORACAO}=BEZEL.kit,TINTA="#3b3f63",VINHO="#8c2a52";
 const alto=(g,s,x,y,h,o)=>{R.texto(g,s,x+.45,y+.5,h,"rgba(255,255,255,.75)",o);R.texto(g,s,x,y,h,TINTA,o)};
 const grade=(g,x,y,n,h,S)=>{for(let i=0;i<n;i++){g.save();g.translate(x+i*8,y);g.transform(1,0,-.45,1,0,0);R.rebaixo(g,0,0,3.4,h,1.7,S,"#24262b");g.restore()}}; // alto-falante inclinado
-BEZEL.novo({id:"cinza",nome:"CINZA",fisico:true,sempre:true,roda:R.rodinha({base:"#55565c",dente:"#a3a4a8",marca:"#f2f0ea"}),desenha:(g,i)=>R.monta(g,i,{
+BEZEL.novo({id:"cinza",nome:"CINZA",teclas:()=>({placa:"#a9a69d",cap:["#f3f1ea","#dcd9d0","#b3afa4"],sinal:TINTA,capOn:["#c4638a",VINHO,"#561530"],sinalOn:"#f6dfe8",letra:TINTA,luz:.6}),fisico:true,sempre:true,roda:R.rodinha({base:"#55565c",dente:"#a3a4a8",marca:"#f2f0ea"}),desenha:(g,i)=>R.monta(g,i,{
   forca:1.05,reflexo:.035,chanfro:2,borda:["#3c3d42","#4a4b50","#efede7","#d3d1ca"],tinta:()=>TINTA,
   botao:()=>({cap:["#c4638a",VINHO,"#561530"],sinal:"#f6dfe8",poco:"#77767a",luz:.42}),
   corpo({S,W,H}){

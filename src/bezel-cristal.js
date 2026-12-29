@@ -14,7 +14,7 @@ function miolo(g,x,y,w,h,S){
   const bobina=(cx,cy,r)=>{for(let k=r;k>r*.35;k-=1.5){g.beginPath();g.arc(cx,cy,k,0,7);g.strokeStyle=k*2%2?"#c77b3c":"#e39a58";g.lineWidth=1.1;g.stroke()}};
   g.restore();return {chip,pilha,comp,bobina};
 }
-BEZEL.novo({id:"cristal",nome:"CRISTAL",fisico:true,sempre:true,roda:R.rodinha({base:"#dfe9e6",dente:"#ffffff",marca:"#e4573d"}),desenha:(g,i)=>R.monta(g,i,{
+BEZEL.novo({id:"cristal",nome:"CRISTAL",teclas:()=>({placa:"rgba(4,56,53,.72)",cap:["#ffffff","#d9f3ec","#98cdc1"],sinal:"#0f5b55",capOn:["#ff9d8c","#e4573d","#8f2a1a"],sinalOn:"#ffffff",letra:BRANCO,luz:.8}),fisico:true,sempre:true,roda:R.rodinha({base:"#dfe9e6",dente:"#ffffff",marca:"#e4573d"}),desenha:(g,i)=>R.monta(g,i,{
   forca:1,reflexo:.05,chanfro:1.8,borda:["#0a3a38","#0e4a47","#c9fff2","#7fdccb"],tinta:()=>BRANCO,
   botao:()=>({cap:["#ffffff","#e9efec","#a9b8b3"],sinal:"#0f5b55",poco:"#0b3b39",luz:.9}),
   corpo(){},
