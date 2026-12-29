@@ -260,8 +260,8 @@ function draw(){
  if(isLevel()){
   l.river.forEach(p=>blit(art.river[p[2]][0],p[0]*16,p[1]*16,ctx));l.holes.forEach(p=>blit(art.hole,p[0]*16,p[1]*16,ctx));
   l.goals.forEach(p=>{sprite(SPR.goal,p[0]*16,p[1]*16);if(tool==="goal"||l.goals.some(g=>g[2]!==1)){ctx.fillStyle=LIGHT;ctx.fillRect(p[0]*16+2,p[1]*16+1,12,14);font(String(p[2]),p[0]*16+8,p[1]*16,"dark",ctx)}});
-  for(const k of ["plate","gate"])l[k+"s"].forEach(p=>blit(art[k+"Tag"][p[2]],p[0]*16,p[1]*16,ctx));for(const k of ["lock","key"])l[k+"s"].forEach(p=>blit(art[k],p[0]*16,p[1]*16,ctx));
-l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16));l.boxes.forEach(p=>sprite(SPR.box,p[0]*16,p[1]*16));l.doors.forEach(p=>sprite(SPR.door,p[0]*16,p[1]*16));l.players.forEach((p,i)=>{if(p)sprite(SPR["p"+(i+1)],p[0]*16,p[1]*16)});
+  l.plates.forEach(p=>blit(art.plateTag[p[2]],p[0]*16,p[1]*16,ctx));l.gates.forEach(p=>{const r=l.river.find(q=>eq(q,p));blit((r?art.sluiceTag[r[2]%2]:art.gateTag)[p[2]],p[0]*16,p[1]*16,ctx)});for(const k of ["lock","key"])l[k+"s"].forEach(p=>blit(art[k],p[0]*16,p[1]*16,ctx));
+l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16));l.boxes.forEach(p=>l.river.some(q=>eq(q,p))?blit(art.float,p[0]*16,p[1]*16,ctx):sprite(SPR.box,p[0]*16,p[1]*16));l.doors.forEach(p=>sprite(SPR.door,p[0]*16,p[1]*16));l.players.forEach((p,i)=>{if(p)sprite(SPR["p"+(i+1)],p[0]*16,p[1]*16)});
   text(l.name,160-len(l.name)*8,0,"light");
  }else{for(const d of l.decor)sprite(d.sprite,d.x*16,d.y*16);for(const a of l.labels)text(a.text,a.x,a.y,a.ink)}
  if(grid){ctx.fillStyle="#051b2c55";for(let x=-off;x<320+off;x+=16)ctx.fillRect(x,0,1/K,BH);for(let y=0;y<BH;y+=16)ctx.fillRect(-off,y,BW,1/K)}

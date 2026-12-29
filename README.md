@@ -25,7 +25,7 @@ No teclado: 1 a 8 (de cima ou do teclado numérico) seguem a ordem da bandeja, E
 | Peça | O que faz |
 |---|---|
 | Botão + Porta da saída | caixas nos botões abrem a porta de vez (como sempre foi) |
-| Botão de portão + Portão | aperta com caixa ou personagem; abre os portões ligados a ele (a ligação é um símbolo que só aparece no editor). Fecha ao soltar, ou fica aberto, conforme o ajuste do portão |
+| Botão de portão + Portão | aperta com caixa ou personagem; abre os portões ligados a ele (a ligação é um símbolo que só aparece no editor). Fecha ao soltar, ou fica aberto, conforme o ajuste do portão. Em cima do rio vira comporta: fechada, segura a caixa que a água traz |
 | Chave + Porta com chave | quem pega carrega; qualquer chave abre qualquer porta com chave, uma chave por porta |
 | Buraco | ninguém passa; uma caixa empurrada tapa e vira ponte |
 | Rio | ninguém entra a pé; a caixa boia, é levada pela correnteza e carrega quem estiver em cima. Parada, serve de ponte. Se a água der num buraco, a caixa cai nele e tapa |

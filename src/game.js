@@ -677,7 +677,10 @@ function drawPlay(now){
   const opening=(t)=>"porta-open-00"+clamp(Math.floor((now-t)/200),0,4)+".png";
   def.doors.forEach((d,i)=>image(st.doors[i]?opening(doorTimes[i]):"porta-animation 1-000.png",d[0]*16,d[1]*16));
   def.locks.forEach((d,i)=>st.locks[i]?image(opening(lockTimes[i]),d[0]*16,d[1]*16):blit(art.lock,d[0]*16,d[1]*16));
-  def.gates.forEach((d,i)=>blit(st.gates[i]?art.gateOpen:art.gate,d[0]*16,d[1]*16));
+  def.gates.forEach((d,i)=>{ // em cima do rio, o portão é uma comporta
+    const agua=game.river.get(keyOf(d)),k=agua===undefined?-1:agua%2;
+    blit(st.gates[i]?(k<0?art.gateOpen:art.sluiceOpen[k]):k<0?art.gate:art.sluice[k],d[0]*16,d[1]*16);
+  });
   const wet=p=>game.water(p),ridden=b=>st.players.some((p,i)=>!st.escaped[i]&&same(p,b));
   st.boxes.forEach((b,i)=>{ // primeiro as que já viraram chão
     if(!b[2]||boxTrack[i].length)return;ctx.fillStyle=LIGHT;ctx.fillRect(b[0]*16,b[1]*16,16,16);blit(art.filled,b[0]*16,b[1]*16);
