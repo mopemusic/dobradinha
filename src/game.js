@@ -12,7 +12,7 @@ const store={get(k,d){try{const v=JSON.parse(localStorage.getItem("1bit:"+k));re
 // ===== PROJETO =====
 function validateProject(p){
   return !!p&&p.format==="1bit-project"&&[1,2,3].includes(p.version)&&Array.isArray(p.levels)&&p.levels.length>0&&
-    p.levels.concat(p.custom||[],p.friends||[]).every(l=>l&&typeof l.name==="string"&&["walls","players","boxes","buttons","doors","goals"].every(k=>Array.isArray(l[k]))&&l.players.length===2)&&
+    p.levels.concat(p.custom||[],p.friends||[]).every(l=>l&&typeof l.name==="string"&&["walls","players","boxes","buttons","doors"].every(k=>Array.isArray(l[k]))&&l.players.length===2)&&
     ["start","pause","end"].every(k=>p.screens&&p.screens[k]&&["walls","decor","labels"].every(a=>Array.isArray(p.screens[k][a])));
 }
 // Projetos salvos pelo editor antigo (versão 1) ganham os botões novos.
@@ -50,9 +50,9 @@ function cleanLevel(l){
   };
   const X=[-1,20],Y=[0,12],IN=[0,19],C=[0,3],W=[-64,512];
   const o={name:cleanName(l.name),players:list(l.players,2,[X,Y]),walls:list(l.walls,1200,[W,W,W,W]),boxes:list(l.boxes,260,[X,Y]),buttons:list(l.buttons,260,[X,Y]),
-    doors:list(l.doors,260,[X,Y,[-1,99]]),goals:list(l.goals,260,[X,Y,[1,4]],[1]),plates:list(l.plates,260,[IN,Y,C]),gates:list(l.gates,260,[IN,Y,C,[1,99],[0,1]]),
+    doors:list(l.doors,260,[X,Y,[-1,99],[0,4]],[0]),goals:list(l.goals,260,[X,Y,[1,4]],[1]),plates:list(l.plates,260,[IN,Y,C]),gates:list(l.gates,260,[IN,Y,C,[1,99],[0,1]]),
     keys:list(l.keys,60,[IN,Y,C]),locks:list(l.locks,260,[IN,Y,C]),holes:list(l.holes,260,[IN,Y]),river:list(l.river,260,[IN,Y,C])};
-  return Object.values(o).every(Boolean)&&o.players.length===2&&o.goals.length?o:null;
+  return Object.values(o).every(Boolean)&&o.players.length===2&&portasDeSaida(o).doors.some(d=>d[3])?o:null;
 }
 const cleanName=n=>Array.from(String(n||"Fase")).filter(c=>c===" "||CHARS.includes(c)).join("").slice(0,20)||"Fase";
 const PID=ORIGINAL.id||"original";
@@ -93,17 +93,17 @@ class Puzzle{
   // Posições nunca são alteradas no lugar, então copiar as listas basta.
   static snap(s){const o={};for(const k in s)o[k]=k==="last"?s[k]:s[k].slice();return o}
   get won(){return this.state.escaped[0]&&this.state.escaped[1]}
-  goalAt(p){return this.def.goals.find(g=>same(g,p))}
+  exitAt(p){return this.def.doors.find(d=>d[3]&&same(d,p))} // a porta aberta é a saída
   // Saídas usadas pelos dois; a do último a sair decide para onde o mapa vai.
-  get exits(){const e=this.state.players.map(p=>(this.goalAt(p)||[0,0,1])[2]);return {last:e[this.state.last],all:[...new Set(e)]}}
+  get exits(){const e=this.state.players.map(p=>(this.exitAt(p)||[0,0,0,1])[3]);return {last:e[this.state.last],all:[...new Set(e)]}}
   inside(p){return p[0]>=0&&p[0]<WIDTH/TILE&&p[1]>=0&&p[1]<Math.ceil(HEIGHT/TILE)}
   water(p){return this.river.has(keyOf(p))}
   openHole(p){return this.holes.has(keyOf(p))&&!this.state.boxes.some(b=>b[2]&&same(b,p))}
   hasKey(i){return this.state.keys.includes(i)} // qualquer chave serve em qualquer porta
   blocked(p,who){ // who: 0/1 personagem, -1 caixa
-    if(this.walls.has(keyOf(p))||(!this.inside(p)&&(who<0||!this.goalAt(p))))return true;
+    if(this.walls.has(keyOf(p))||(!this.inside(p)&&(who<0||!this.exitAt(p))))return true;
     const d=this.def,s=this.state;
-    return d.doors.some((q,i)=>!s.doors[i]&&same(q,p))||d.gates.some((q,i)=>!s.gates[i]&&same(q,p))||
+    return d.doors.some((q,i)=>(!s.doors[i]||(who<0&&q[3]))&&same(q,p))||d.gates.some((q,i)=>!s.gates[i]&&same(q,p))||
       d.locks.some((q,i)=>!s.locks[i]&&same(q,p)&&(who<0||!this.hasKey(who)));
   }
   boxAt(p){return this.state.boxes.findIndex(b=>!b[2]&&same(b,p))}
@@ -142,7 +142,7 @@ class Puzzle{
       s.locks[j]=true;s.keys[s.keys.indexOf(i)]=2; // uma chave, uma porta
     });
     this.def.keys.forEach((k,j)=>{if(s.keys[j]===-1&&same(k,target))s.keys[j]=i});
-    if(this.goalAt(target)){s.escaped[i]=true;s.last=i}
+    if(this.exitAt(target)){s.escaped[i]=true;s.last=i}
     this.updateDoors();
     return true;
   }
@@ -666,6 +666,7 @@ function drawPlay(now){
   // Fase com passagem ou chão na última fileira, onde a tela maior corta: o cenário sobe para mostrar tudo.
   const sobe=CB&&aberta(def)?CB:0;backdrop("play"+sobe,def.walls,sobe);
   ctx.save();ctx.beginPath();ctx.rect(0,0,WIDTH,HEIGHT);ctx.clip();ctx.translate(0,-sobe); // quem sai some na borda da fase
+  if(!sobe)font(def.name,WIDTH/2,CT?CT-1:0); // antes das peças: porta na parede de cima fica na frente do nome
   for(const r of def.river){
     const x=r[0]*16,y=r[1]*16;blit(art.river[r[2]][flow],x,y);ctx.fillStyle=LIGHT; // margem clara, para o rio não sumir entre paredes
     DIRS.forEach(([a,b])=>{if(!game.water([r[0]+a,r[1]+b]))ctx.fillRect(x+(a>0?15:0),y+(b>0?15:0),a?1:16,b?1:16)});
@@ -702,8 +703,9 @@ function drawPlay(now){
       ctx.fillStyle=DARK;ctx.fillRect(x+5,Y,6,1);ctx.fillRect(x+6,Y+1,4,1);ctx.fillRect(x+7,Y+2,2,1);
     }
   });
-  if(sobe){ctx.fillStyle=DARK;const w=Math.min(20,def.name.length)*16;ctx.fillRect(160-w/2,16,w,CT+sobe-1)} // fundo do nome, que desce até onde a tela começa
-  font(def.name,WIDTH/2,sobe+(CT?CT-1:0));
+  if(sobe){ // o nome desce até onde a tela começa, com fundo
+    ctx.fillStyle=DARK;const w=Math.min(20,def.name.length)*16;ctx.fillRect(160-w/2,16,w,CT+sobe-1);font(def.name,WIDTH/2,sobe+(CT?CT-1:0));
+  }
   heads.forEach(([x,y],i)=>drawBubble(i,x,y,now));
   const fade=1-(now-levelStarted)/FADE_MS;
   if(fade>0){ctx.fillStyle="rgba(5,27,44,"+fade+")";ctx.fillRect(0,0,WIDTH,HEIGHT)}

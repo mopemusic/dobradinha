@@ -24,7 +24,7 @@ No teclado: 1 a 8 (de cima ou do teclado numérico) seguem a ordem da bandeja, E
 ## Peças
 | Peça | O que faz |
 |---|---|
-| Botão + Porta da saída | caixas nos botões abrem a porta de vez (como sempre foi) |
+| Botão + Porta de saída | caixas nos botões abrem a porta de vez; quem entra na porta aberta sai da fase. Ela pode ficar em qualquer lugar, e sem botões já começa aberta |
 | Botão de portão + Portão | aperta com caixa ou personagem; abre os portões ligados a ele (a ligação é um símbolo que só aparece no editor). Fecha ao soltar, ou fica aberto, conforme o ajuste do portão. Em cima do rio vira comporta: fechada, segura a caixa que a água traz |
 | Chave + Porta com chave | quem pega carrega; qualquer chave abre qualquer porta com chave, uma chave por porta |
 | Buraco | ninguém passa; uma caixa empurrada tapa e vira ponte |
@@ -32,7 +32,7 @@ No teclado: 1 a 8 (de cima ou do teclado numérico) seguem a ordem da bandeja, E
 
 ## Mapa de fases (editor)
 Em **Mapas**, toque num lugar vazio e em "Criar fase aqui". Arraste para mudar de lugar; toque de novo na fase escolhida para editar.
-Cada saída de uma fase tem um número de 1 a 4, e cada número pode levar a uma fase diferente. Com a ferramenta Saída, "Escolher no mapa a próxima fase" liga as duas.
+Cada porta de saída tem um número de 1 a 4, e cada número pode levar a uma fase diferente. Com a ferramenta Porta de saída, "Escolher no mapa a próxima fase" liga as duas.
 Se Caju e Nori saírem por saídas diferentes, os dois caminhos abrem e o mapa vai para o de quem saiu por último.
 Na História, vencer uma fase que não leva a nenhuma outra mostra a tela final.
 

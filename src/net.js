@@ -5,7 +5,7 @@
 // caminhos, então trocar de caminho ou cair a internet não perde jogadas.
 const BROKERS=window.BROKERS_TESTE||["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://mqtt.eclipseprojects.io/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 const STUN=window.BROKERS_TESTE?[]:[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];
-const TOPIC="jogo-1bit-coracao/4/", utf=new TextEncoder(), unutf=new TextDecoder();
+const TOPIC="jogo-1bit-coracao/5/", utf=new TextEncoder(), unutf=new TextDecoder();
 
 class Broker{
   constructor(url,topics,onMessage,onReady){

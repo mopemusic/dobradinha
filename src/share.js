@@ -2,12 +2,13 @@
 // ---- Fase ↔ código. Bits: versão, nome, paredes (22×13), listas, conferência.
 const LETTERS=" "+CHARS, CODE=/DOBRA1\.[A-Za-z0-9_-]{40,}/, B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 // Campos depois da posição: [bits, valor mínimo]
-const PARTS=[["boxes"],["buttons"],["doors",[7,-1]],["goals",[2,1]],["plates",[2,0]],["gates",[2,0],[7,0],[1,0]],["keys",[2,0]],["locks",[2,0]],["holes"],["river",[2,0]]];
+const PARTS=[["boxes"],["buttons"],["doors",[7,-1],[3,0]],["plates",[2,0]],["gates",[2,0],[7,0],[1,0]],["keys",[2,0]],["locks",[2,0]],["holes"],["river",[2,0]]];
 const crc=b=>{let c=0xffff;for(const x of b){c^=x<<8;for(let i=0;i<8;i++)c=c&0x8000?(c<<1^0x1021)&0xffff:c<<1&0xffff}return c};
+const PARTS1=[PARTS[0],PARTS[1],["doors",[7,-1]],["goals",[2,1]],...PARTS.slice(3)]; // códigos feitos até a 1.10
 function encodeLevel(level){
   const l=cleanLevel(level);if(!l)return null;
   const bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(v>>i&1)},count=n=>{while(n>15){put(16|n&15,5);n>>=4}put(n,5)},pos=p=>put(p[0]+1+p[1]*22,9);
-  put(1,4);const name=Array.from(l.name);put(name.length,5);name.forEach(c=>put(LETTERS.indexOf(c),7));
+  put(2,4);const name=Array.from(l.name);put(name.length,5);name.forEach(c=>put(LETTERS.indexOf(c),7));
   const grid=new Uint8Array(286),odd=[];
   for(const w of l.walls){
     const [x,y,a,b]=w;if(x%16||y%16||a%16||(b%16&&y+b!==200)){odd.push(w);continue}
@@ -29,7 +30,7 @@ function decodeLevel(text){
   let at=0;const end=(bytes.length-2)*8,get=n=>{let v=0;while(n--){if(at>=end)throw Error("curto");v=v<<1|bytes[at>>3]>>7-(at&7)&1;at++}return v};
   const count=()=>{let n=0,s=0,v;do{v=get(5);n|=(v&15)<<s;s+=4}while(v&16&&s<16);return n},pos=()=>{const v=get(9);return [v%22-1,Math.floor(v/22)]},times=(n,f)=>{const a=[];while(n-->0)a.push(f());return a};
   try{
-    if(get(4)!==1)return null;
+    const v=get(4);if(v!==1&&v!==2)return null;
     const l={name:times(get(5),()=>LETTERS[get(7)]||"").join(""),walls:[]},grid=times(286,()=>get(1));
     for(let y=0;y<13;y++)for(let x=0;x<22;x++){ // junta as paredes em retângulos
       if(!grid[x+y*22])continue;let w=1,h=1;while(x+w<22&&grid[x+w+y*22])w++;
@@ -39,7 +40,7 @@ function decodeLevel(text){
     }
     times(count(),()=>times(4,()=>get(10)-64)).forEach(w=>l.walls.push(w));
     l.players=[pos(),pos()];
-    for(const [k,...f] of PARTS)l[k]=times(count(),()=>pos().concat(f.map(([n,min])=>get(n)+min)));
+    for(const [k,...f] of v===1?PARTS1:PARTS)l[k]=times(count(),()=>pos().concat(f.map(([n,min])=>get(n)+min)));
     return cleanLevel(l);
   }catch(e){return null}
 }
@@ -97,7 +98,7 @@ function collect(def){
 // Fase da História que mudou numa versão nova: troca a salva, só se a pessoa não mexeu nela.
 function refreshShipped(){
   let any=false;
-  for(const o of ORIGINAL.levels)if(o.was){const l=project.levels.find(x=>x.id===o.id);if(l&&o.was.includes(encodeLevel(l))){Object.assign(l,copy(o),{pos:l.pos,next:l.next});any=true}}
+  for(const o of ORIGINAL.levels)if(o.was){const l=project.levels.find(x=>x.id===o.id);if(l&&o.was.some(w=>encodeLevel(decodeLevel(w))===encodeLevel(l))){Object.assign(l,copy(o),{pos:l.pos,next:l.next});any=true}}
   if(any)store.set("projeto:"+PID,project);
 }
 // ---- Janela por cima do jogo e do editor

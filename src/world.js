@@ -11,7 +11,22 @@ function freeSlot(list,page=0){
   return slot(0);
 }
 const snapPos=(page,x,y)=>[page,clamp(Math.round(x/4)*4,MAPBOX[0],MAPBOX[1]),clamp(74+Math.round((y-74)/4)*4,MAPBOX[2],MAPBOX[3])];
-const goalExits=l=>EXITS.filter(e=>l.goals.some(g=>(g[2]||1)===e));
+const goalExits=l=>EXITS.filter(e=>l.doors.some(d=>d[3]===e));
+// Porta: [x, y, caixas nos botões para abrir, número da saída]. Até a 1.10 a saída era um ponto à parte, fora da tela;
+// aqui ela vira a porta que estava na frente, ou uma porta já aberta no vão. Número 0: porta antiga que é só passagem.
+function portasDeSaida(l){
+  l.doors.forEach(d=>{if(d.length<4)d.push(0)});
+  const goals=l.goals;delete l.goals;if(!Array.isArray(goals)||!goals.length)return l;
+  const wall=(x,y)=>l.walls.some(([a,b,w,h])=>a<x*16+16&&a+w>x*16&&b<y*16+16&&b+h>y*16);
+  const door=(x,y)=>l.doors.find(d=>d[0]===x&&d[1]===y);
+  for(const [x,y,e] of goals){
+    const nx=x<0?0:x>19?19:x;if(wall(nx,y))continue; // ninguém chegava lá
+    const d=door(x,y)||door(nx,y);if(d){if(!d[3])d[3]=e||1;continue}
+    const busy=["boxes","buttons","plates","keys","gates","locks","holes","river","players"].some(k=>(l[k]||[]).some(p=>p&&p[0]===nx&&p[1]===y));
+    l.doors.push([busy?x:nx,y,0,e||1]);
+  }
+  l.doors=l.doors.filter(d=>d[3]||(d[0]>=0&&d[0]<20));return l;
+}
 // Completa o que faltar em projetos antigos e apaga ligações para fases que não existem.
 function fixWorld(p,chain){
   const seen=new Set();
@@ -19,7 +34,7 @@ function fixWorld(p,chain){
     const list=p[name];
     list.forEach((l,i)=>{
       for(const k of ["plates","gates","keys","locks","holes","river"])if(!Array.isArray(l[k]))l[k]=[];
-      l.goals.forEach(g=>{if(g.length<3)g.push(1)});
+      portasDeSaida(l);
       if(typeof l.id!=="string"||seen.has(l.id)){l.id=prefix+(i+1);if(seen.has(l.id))l.id=newId()}
       seen.add(l.id);
       if(!l.next||typeof l.next!=="object")l.next={};

@@ -2,9 +2,9 @@
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){while(this.firstChild)this.removeChild(this.firstChild)}; // WebView antigo
 const editor=(()=>{
 const cv=$("canvas"),ctx=cv.getContext("2d"),imgs=sprites,CHAR=CHARS,eq=same;
-const SPR={wall:"fundoemblocos.png",p1:"p1-animation 1-000.png",p2:"p2-animation 1-000.png",box:"caixa-animation 1-000.png",button:"botao-animation 1-000.png",door:"porta-animation 1-000.png",goal:"goal-animation 1-000.png"};
+const SPR={wall:"fundoemblocos.png",p1:"p1-animation 1-000.png",p2:"p2-animation 1-000.png",box:"caixa-animation 1-000.png",button:"botao-animation 1-000.png",door:"porta-animation 1-000.png"};
 const names={start:"Início",pause:"Pausa",end:"Final"};
-const DOOR_CELL=["doors","gates","locks"],FLOOR=["buttons","plates","holes","river"],LAYERS=FLOOR.concat(DOOR_CELL,["goals","keys","boxes"]);
+const DOOR_CELL=["doors","gates","locks"],FLOOR=["buttons","plates","holes","river"],LAYERS=FLOOR.concat(DOOR_CELL,["keys","boxes"]);
 // ferramenta → [camada, arte]
 const NEW={plate:["plates","plateTag"],gate:["gates","gateTag"],key:["keys","key"],lock:["locks","lock"],hole:["holes","hole"],river:["river","river"]};
 const SYMBOL=["Círculo","Quadrado","Triângulo","Cruz"],ARROW=["→","↓","←","↑"],TITLE={levels:"História",custom:"Minhas fases",friends:"Coleção"};
@@ -35,12 +35,11 @@ function rebuild(){
  $("name").value=isLevel()?current().name:isMap()?"Mapa: "+TITLE[scene.list]:names[scene.name];$("name").disabled=!isLevel();
  $("delete").disabled=!isLevel()||(scene.list==="levels"&&project.levels.length===1);$("move").disabled=$("delete").disabled;$("move").textContent=scene.list==="friends"?"→ Minhas":scene.list==="custom"?"→ História":"→ Minhas";$("duplicate").disabled=!isLevel();$("up").disabled=!isLevel()||scene.index===0;$("down").disabled=!isLevel()||scene.index===project[scene.list].length-1;
  $("undo").disabled=!undo.length;$("redo").disabled=!redo.length;
- const tools=isMap()?[]:isLevel()?[["wall","Parede"],["p1","Nori"],["p2","Caju"],["box","Caixa"],["button","Botão"],["door","Porta da saída"],["goal","Saída"],["plate","Botão de portão"],["gate","Portão"],["key","Chave"],["lock","Porta com chave"],["hole","Buraco"],["river","Rio"],["select","Selecionar"],["erase","Apagar"]]:[["wall","Parede"],["p1","Nori"],["p2","Caju"],["box","Caixa"],["button","Botão"],["door","Porta"],["text","Texto / botão"],["select","Selecionar"],["erase","Apagar"]];
+ const tools=isMap()?[]:isLevel()?[["wall","Parede"],["p1","Nori"],["p2","Caju"],["box","Caixa"],["button","Botão"],["door","Porta de saída"],["plate","Botão de portão"],["gate","Portão"],["key","Chave"],["lock","Porta com chave"],["hole","Buraco"],["river","Rio"],["select","Selecionar"],["erase","Apagar"]]:[["wall","Parede"],["p1","Nori"],["p2","Caju"],["box","Caixa"],["button","Botão"],["door","Porta"],["text","Texto / botão"],["select","Selecionar"],["erase","Apagar"]];
  $("tools").replaceChildren();for(const [k,label] of tools){const b=document.createElement("button");b.className="tool"+(tool===k?" active":"");const src=iconOf(k);if(src)b.append(picture(src));b.append(document.createTextNode(label));b.onclick=()=>{tool=k;selected=null;rebuild();draw()};$("tools").append(b)}
  const props=$("props");props.replaceChildren();
  if(isMap()){mapProps(props);return}
  if(isLevel())levelProps(props);
- if(isLevel()&&tool==="door"){const title=document.createElement("h3");title.textContent="Porta";props.append(title);if((selected&&selected.kind)==="door"){const d=current().doors[selected.index];if(d)input("number",d[2],v=>mutate(()=>d[2]=Math.max(0,Math.min(99,Math.trunc(Number(v)||0)))),props,"Botões exigidos")}else{const p=document.createElement("p");p.className="note";p.textContent="Porta da saída: abre com caixas nos botões e não fecha mais. Cada nova porta exige todos os botões atuais; toque numa para ajustar.";props.append(p)}}
  if(!isLevel()&&(selected&&selected.kind)==="label"){
   const l=current().labels[selected.index];if(l){
    const h=document.createElement("h3");h.textContent="Texto selecionado";props.append(h);
@@ -52,7 +51,7 @@ function rebuild(){
    const del=document.createElement("button");del.textContent="Excluir texto";del.onclick=()=>mutate(()=>{current().labels.splice(selected.index,1);selected=null});props.append(del)
   }
  }
- $("hint").textContent=isLevel()?"Clique ou arraste para pintar. As áreas externas servem para saídas. Caixas podem ficar sobre botões.":"Clique para posicionar sprites e textos. Selecione um texto para alterar sua mensagem e ação.";
+ $("hint").textContent=isLevel()?"Clique ou arraste para pintar. Caixas podem ficar sobre botões.":"Clique para posicionar sprites e textos. Selecione um texto para alterar sua mensagem e ação.";
  const warnings=validateScene();$("issues").textContent=warnings.join(" · ");
 }
 const picture=src=>{const im=document.createElement("img");im.src=src;im.alt="";return im};
@@ -80,9 +79,14 @@ function levelProps(props){
  }
  if(k==="hole")note("Ninguém passa. Uma caixa empurrada para dentro tapa o buraco e vira chão.",props);
  if(k==="river"){heading("Correnteza",props);swatches(ARROW.map((a,n)=>[n,a]),flowDir,n=>{flowDir=n;rebuild();draw()},props);note("Arraste no sentido da água: a correnteza segue o seu dedo. Caixa na água é levada, e dá para ir em cima dela. Se a água apontar para um buraco, a caixa cai e tapa.",props)}
- if(k==="goal"){
-  heading("Número da saída",props);swatches(EXITS.map(n=>[n,String(n)]),exit,n=>{exit=n;rebuild();draw()},props);
-  note("Saídas com números diferentes podem levar a fases diferentes.",props);
+ if(k==="door"){
+  const d=selected&&selected.kind==="door"&&l.doors[selected.index];
+  note("Quem entra na porta aberta sai da fase. Pode ficar em qualquer lugar, até no meio da parede. Abre com caixas nos botões e não fecha mais; sem botões, já começa aberta.",props);
+  if(d&&!d[3])note("Esta, de uma fase antiga, é só passagem. Escolha um número para ela virar saída.",props);
+  heading("Número da saída",props);swatches(EXITS.map(n=>[n,String(n)]),d?d[3]:exit,n=>{exit=n;if(d)mutate(()=>d[3]=n);else{rebuild();draw()}},props);
+  if(d)input("number",d[2],v=>mutate(()=>d[2]=Math.max(0,Math.min(99,Math.trunc(Number(v)||0)))),props,"Botões exigidos");
+  else note("Cada porta nova exige todos os botões da fase. Toque numa porta para ajustar.",props);
+  note("Portas com números diferentes podem levar a fases diferentes.",props);
   const to=project[scene.list].find(x=>x.id===l.next[exit]);note("Saída "+exit+" leva a: "+(to?to.name:"nenhuma fase"),props);
   if(scene.list!=="friends")wide(to?"Mudar destino no mapa":"Escolher no mapa a próxima fase",()=>{const link={id:l.id,exit};openMap(scene.list,l.id);linking=link;rebuild();draw()},props,!to);
  }
@@ -176,7 +180,7 @@ function validateScene(){
  if(isMap())return [];const l=current(),out=[];
  if(isLevel()){
   if(l.players.some(p=>!p))out.push("Os dois jogadores precisam de posição.");
-  if(!l.goals.length)out.push("Adicione pelo menos uma saída.");
+  if(!l.doors.some(d=>d[3]))out.push("Adicione pelo menos uma porta de saída.");
   if(l.doors.some(d=>d[2]>l.buttons.length))out.push("Há uma porta que exige mais botões do que existem.");
   if(l.buttons.length>l.boxes.length)out.push("Há mais botões que caixas.");
   for(let c=0;c<4;c++){
@@ -206,8 +210,8 @@ function labelAt(x,y){return current().labels.findIndex(l=>x>=l.x&&x<l.x+len(l.t
 function apply(x,y,px,py){
  const l=current(),p=[x,y];if(y<0||y>12||x<(isLevel()?-1:0)||x>(isLevel()?20:19))return;
  if(tool==="select"){
-  if(isLevel()){const i=l.doors.findIndex(a=>eq(a,p)),g=l.gates.findIndex(a=>eq(a,p)),o=l.goals.find(a=>eq(a,p));selected=null;
-   if(i>=0){tool="door";selected={kind:"door",index:i}}else if(g>=0){tool="gate";symbol=l.gates[g][2];selected={kind:"gate",index:g}}else if(o){tool="goal";exit=o[2]}}
+  if(isLevel()){const i=l.doors.findIndex(a=>eq(a,p)),g=l.gates.findIndex(a=>eq(a,p));selected=null;
+   if(i>=0){tool="door";exit=l.doors[i][3]||exit;selected={kind:"door",index:i}}else if(g>=0){tool="gate";symbol=l.gates[g][2];selected={kind:"gate",index:g}}}
   else {const i=labelAt(px,py);selected=i>=0?{kind:"label",index:i}:null}
   rebuild();draw();return
  }
@@ -217,10 +221,11 @@ function apply(x,y,px,py){
   l.labels.push({text:"TEXTO",x:Math.min(240,Math.max(0,x*16)),y:Math.min(184,y*16),action:"none",ink:"dark"});selected={kind:"label",index:l.labels.length-1};rebuild();draw();return
  }
  if(tool==="door"&&isLevel()){
-  let i=l.doors.findIndex(a=>eq(a,p));if(i>=0){selected={kind:"door",index:i};rebuild();draw();return}
+  let i=l.doors.findIndex(a=>eq(a,p));if(i>=0){exit=l.doors[i][3]||exit;selected={kind:"door",index:i};rebuild();draw();return}
  }
  if(tool==="gate"&&isLevel()){const i=l.gates.findIndex(a=>eq(a,p)&&a[2]===symbol);if(i>=0){selected={kind:"gate",index:i};rebuild();draw();return}}
- if(isLevel()&&NEW[tool]&&(x<0||x>19)){status("Fora da fase só cabem saídas e portas.");return}
+ if(isLevel()&&(NEW[tool]||tool==="door")&&(x<0||x>19)){status("Fora da fase não aparece no jogo.");return}
+ const nb=isLevel()?l.buttons.length:0;
  if(tool==="erase"){removeTile(l,x,y);selected=null;}
  else if(tool==="wall"){removeTile(l,x,y);l.walls.push([x*16,y*16,16,Math.min(16,200-y*16)]);selected=null}
  else if(isLevel()){
@@ -230,13 +235,14 @@ function apply(x,y,px,py){
   if(tool==="p1"||tool==="p2")l.players[tool==="p1"?0:1]=p;
   if(tool==="box")l.boxes.push(p);
   if(tool==="button")l.buttons.push(p);
-  if(tool==="goal")l.goals.push([x,y,exit]);
-  if(tool==="door"){l.doors.push([x,y,l.buttons.length]);selected={kind:"door",index:l.doors.length-1}}
+  if(tool==="door"){l.doors.push([x,y,l.buttons.length,exit]);selected={kind:"door",index:l.doors.length-1}}
   if(tool==="hole")l.holes.push(p);
   if(tool==="river")l.river.push([x,y,flowDir]);
   if(tool==="plate")l.plates.push([x,y,symbol]);if(tool==="key"||tool==="lock")l[NEW[tool][0]].push([x,y,0]);
   if(tool==="gate"){l.gates.push([x,y,symbol,Math.max(1,l.plates.filter(a=>a[2]===symbol).length),0]);selected={kind:"gate",index:l.gates.length-1}}
  }else{wallRemove(l,x,y);l.decor=l.decor.filter(a=>a.x!==x||a.y!==y);if(SPR[tool])l.decor.push({sprite:SPR[tool],x,y})}
+ // Porta que exigia todos os botões continua exigindo todos.
+ if(isLevel()&&l.buttons.length!==nb)l.doors.forEach(d=>{if(d[3]&&d[2]===nb)d[2]=l.buttons.length});
  rebuild();draw()
 }
 function pointer(e){const r=cv.getBoundingClientRect(),px=Math.floor((e.clientX-r.left)*BW/r.width)-(isLevel()?16:0),py=Math.floor((e.clientY-r.top)*BH/r.height);return {x:Math.floor(px/16),y:Math.floor(py/16),px,py}}
@@ -258,18 +264,17 @@ function draw(){
  ctx.fillStyle="#8bc8fe";ctx.fillRect(0,0,320,200);tiled("tiledbackground.png",0,0,320,200,.05);
  for(const r of l.walls)tiled("fundoemblocos.png",...r);
  if(isLevel()){
-  l.river.forEach(p=>blit(art.river[p[2]][0],p[0]*16,p[1]*16,ctx));l.holes.forEach(p=>blit(art.hole,p[0]*16,p[1]*16,ctx));
-  l.goals.forEach(p=>{sprite(SPR.goal,p[0]*16,p[1]*16);if(tool==="goal"||l.goals.some(g=>g[2]!==1)){ctx.fillStyle=LIGHT;ctx.fillRect(p[0]*16+2,p[1]*16+1,12,14);font(String(p[2]),p[0]*16+8,p[1]*16,"dark",ctx)}});
-  l.plates.forEach(p=>blit(art.plateTag[p[2]],p[0]*16,p[1]*16,ctx));l.gates.forEach(p=>{const r=l.river.find(q=>eq(q,p));blit((r?art.sluiceTag[r[2]%2]:art.gateTag)[p[2]],p[0]*16,p[1]*16,ctx)});for(const k of ["lock","key"])l[k+"s"].forEach(p=>blit(art[k],p[0]*16,p[1]*16,ctx));
-l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16));l.boxes.forEach(p=>l.river.some(q=>eq(q,p))?blit(art.float,p[0]*16,p[1]*16,ctx):sprite(SPR.box,p[0]*16,p[1]*16));l.doors.forEach(p=>sprite(SPR.door,p[0]*16,p[1]*16));l.players.forEach((p,i)=>{if(p)sprite(SPR["p"+(i+1)],p[0]*16,p[1]*16)});
   text(l.name,160-len(l.name)*8,0,"light");
+  l.river.forEach(p=>blit(art.river[p[2]][0],p[0]*16,p[1]*16,ctx));l.holes.forEach(p=>blit(art.hole,p[0]*16,p[1]*16,ctx));
+  l.plates.forEach(p=>blit(art.plateTag[p[2]],p[0]*16,p[1]*16,ctx));l.gates.forEach(p=>{const r=l.river.find(q=>eq(q,p));blit((r?art.sluiceTag[r[2]%2]:art.gateTag)[p[2]],p[0]*16,p[1]*16,ctx)});for(const k of ["lock","key"])l[k+"s"].forEach(p=>blit(art[k],p[0]*16,p[1]*16,ctx));
+l.buttons.forEach(p=>sprite(SPR.button,p[0]*16,p[1]*16));l.boxes.forEach(p=>l.river.some(q=>eq(q,p))?blit(art.float,p[0]*16,p[1]*16,ctx):sprite(SPR.box,p[0]*16,p[1]*16));l.doors.forEach(p=>{sprite(SPR.door,p[0]*16,p[1]*16);if(p[3]&&(tool==="door"||l.doors.some(d=>d[3]>1)))font(String(p[3]),p[0]*16+11,p[1]*16,"light",ctx)});l.players.forEach((p,i)=>{if(p)sprite(SPR["p"+(i+1)],p[0]*16,p[1]*16)});
  }else{for(const d of l.decor)sprite(d.sprite,d.x*16,d.y*16);for(const a of l.labels)text(a.text,a.x,a.y,a.ink)}
  if(grid){ctx.fillStyle="#051b2c55";for(let x=-off;x<320+off;x+=16)ctx.fillRect(x,0,1/K,BH);for(let y=0;y<BH;y+=16)ctx.fillRect(-off,y,BW,1/K)}
  if(isLevel()){ctx.strokeStyle="#ffdf8b";ctx.lineWidth=1;ctx.strokeRect(-.5,.5,321,200)}
  if(selected){let a=selected.kind==="label"?l.labels[selected.index]:l[selected.kind+"s"][selected.index];if(a){ctx.strokeStyle="#ffdf8b";ctx.lineWidth=1;selected.kind==="label"?ctx.strokeRect(a.x+.5,a.y+.5,len(a.text)*16-1,15):ctx.strokeRect(a[0]*16+.5,a[1]*16+.5,15,15)}}
  ctx.restore()
 }
-function blankLevel(list){let n=project[list].length+1;const word=list==="custom"?"Minha ":"Fase ";while(project[list].some(l=>l.name===word+n))n++;return {id:newId(),next:{},pos:freeSlot(project[list]),plates:[],gates:[],keys:[],locks:[],holes:[],river:[],name:word+n,walls:[[0,0,320,16],[0,192,320,8],[0,16,16,176],[304,16,16,176]],players:[[3,5],[3,7]],boxes:[],buttons:[],doors:[],goals:[]}}
+function blankLevel(list){let n=project[list].length+1;const word=list==="custom"?"Minha ":"Fase ";while(project[list].some(l=>l.name===word+n))n++;return {id:newId(),next:{},pos:freeSlot(project[list]),plates:[],gates:[],keys:[],locks:[],holes:[],river:[],name:word+n,walls:[[0,0,320,16],[0,192,320,8],[0,16,16,176],[304,16,16,176]],players:[[3,5],[3,7]],boxes:[],buttons:[],doors:[]}}
 $("name").onchange=e=>{if(isLevel())mutate(()=>current().name=Array.from(e.target.value).filter(c=>c===" "||CHAR.includes(c)).join("").slice(0,20)||"Fase")};
 $("add").onclick=()=>{ // entra no fim do caminho: a última fase passa a levar a ela
  const list=scene.list==="levels"?"levels":"custom",all=project[list],last=all[all.length-1],e=last&&freeExit(last);
@@ -296,10 +301,10 @@ $("save").onclick=()=>{download("dobradinha-projeto.json",JSON.stringify(project
 $("open").onclick=()=>{if(confirm("Abrir outro projeto? O atual será substituído."))$("file").click()};
 $("file").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const p=JSON.parse(await f.text());if(!validateProject(p))throw Error("Formato de projeto inválido.");checkpoint();project=normalize(p);changed();switchScene({type:"level",list:"levels",index:0});status("Projeto aberto.")}catch(err){alert(err.message)}finally{e.target.value=""}};
 $("original").onclick=()=>{if(!confirm("Voltar a História e as Telas ao original? Suas fases em Minhas fases ficam."))return;checkpoint();const {custom,friends}=project;project=Object.assign(copy(ORIGINAL),{custom,friends});changed();switchScene({type:"level",list:"levels",index:0});status("Original restaurado.")};
-$("export").onclick=()=>{if(project.levels.some(l=>!cleanLevel(l))){alert("Todas as fases da História precisam dos dois jogadores e de uma saída.");return}download("dobradinha.html",buildGame(),"text/html");status("Jogo exportado.")};
-$("test").onclick=()=>{if(isMap()){const s=mapSel(),l=s&&cleanLevel(s);if(l)startTest({level:l});else alert(s?"Esta fase ainda precisa dos dois jogadores e de uma saída.":"Escolha uma fase no mapa.");return}if(!isLevel()){startTest({screen:scene.name});return}const l=cleanLevel(current());if(!l){alert("Posicione os dois jogadores e uma saída.");return}startTest({level:l})};
+$("export").onclick=()=>{if(project.levels.some(l=>!cleanLevel(l))){alert("Todas as fases da História precisam dos dois jogadores e de uma porta de saída.");return}download("dobradinha.html",buildGame(),"text/html");status("Jogo exportado.")};
+$("test").onclick=()=>{if(isMap()){const s=mapSel(),l=s&&cleanLevel(s);if(l)startTest({level:l});else alert(s?"Esta fase ainda precisa dos dois jogadores e de uma porta de saída.":"Escolha uma fase no mapa.");return}if(!isLevel()){startTest({screen:scene.name});return}const l=cleanLevel(current());if(!l){alert("Posicione os dois jogadores e uma porta de saída.");return}startTest({level:l})};
  // compartilhar: a fase aberta ou a escolhida no mapa
-$("send").onclick=()=>{if(!shareLevel(isMap()?mapSel():current()))alert("Posicione os dois jogadores e uma saída antes de compartilhar.")};
+$("send").onclick=()=>{if(!shareLevel(isMap()?mapSel():current()))alert("Posicione os dois jogadores e uma porta de saída antes de compartilhar.")};
 $("scan").onclick=scanLevel;
 $("menu").onclick=()=>api.leave();
 // A tela do editor também só amplia por números inteiros de pixels físicos.
