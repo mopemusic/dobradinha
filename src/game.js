@@ -146,11 +146,11 @@ class Puzzle{
     this.updateDoors();
     return true;
   }
-  // Correnteza: cada caixa na água anda uma célula, levando quem estiver em cima.
+  // Correnteza: cada caixa na água anda uma célula, levando quem estiver em cima. Se der num buraco aberto, ela cai e tapa.
   drift(k){
     const b=this.state.boxes[k];if(b[2])return null;const d=this.river.get(keyOf(b));if(d===undefined)return null;
     const to=[b[0]+DIRS[d][0],b[1]+DIRS[d][1]];
-    return this.water(to)&&this.boxAt(to)===-1&&!this.blocked(to,-1)?to:null;
+    return (this.water(to)||this.openHole(to))&&this.boxAt(to)===-1&&!this.blocked(to,-1)?to:null;
   }
   get flowing(){return this.river.size>0&&this.state.boxes.some((b,k)=>this.drift(k))}
   flow(){
@@ -160,7 +160,7 @@ class Puzzle{
       for(const k of left){
         const to=this.drift(k);if(!to)continue;
         s.players.forEach((p,i)=>{if(!s.escaped[i]&&same(p,s.boxes[k]))s.players[i]=to});
-        s.boxes[k]=to;left.delete(k);any=again=true;
+        s.boxes[k]=this.openHole(to)?[to[0],to[1],1]:to;left.delete(k);any=again=true;
       }
     }
     if(any)this.updateDoors();
@@ -333,6 +333,7 @@ function soundsFor(prev,next,flow){
     else if(some("boxes",(a,b)=>!same(a,b)))sound("push");
     else if(some("players",(a,b)=>!same(a,b))&&steps++%2===0)sound("step"); // uma passada a cada dois tiles
   }
+  else if(some("boxes",(a,b)=>a[2]&&!b[2]))setTimeout(()=>sound("hole"),FLOW_MS*.6); // levada pela água, demora mais a chegar na beira
   if(some("doors",(a,b)=>a&&!b))sound("door");
   else if(count(next,game.def.buttons)>count(prev,game.def.buttons))sound("button");
   if(some("locks",(a,b)=>a&&!b))sound("unlock");
@@ -372,7 +373,7 @@ function openLevel(def,from){
   if(TOUCH&&from.list==="levels"&&from.i===0){
     const s=settings.ctl==="swipe"?"ARRASTE E SEGURE":"USE O JOYSTICK";
     separado()?dicaLados(s):play==="solo"?toast(s,"TOQUE PARA TROCAR"):play==="local"?toast("ESQUERDA: NORI","DIREITA: CAJU"):toast(s);
-  }else if(!TOUCH&&play==="solo"&&from.i===0)toast("ESPACO: TROCAR");
+  }else if(!TOUCH&&play==="solo"&&from.i===0)toast("ESPACO: TROCAR","1 A 8: EMOTES");
 }
 function freshStart(){levelStarted=performance.now();doorTimes=game.def.doors.map(()=>levelStarted);lockTimes=game.def.locks.map(()=>levelStarted);nextFlow=levelStarted+FADE_MS+FLOW_MS;clearTracks();dirty=true}
 // Toda ação passa por aqui. No online, quem hospeda decide a ordem oficial.
@@ -441,7 +442,7 @@ function swap(){if(play==="solo"&&mode==="play"&&!game.state.escaped[1-active]){
 const bubbles=[null,null];let lastMover=0;
 function showEmote(who,e){bubbles[who]={e,at:performance.now()};sound("emote");dirty=true}
 function sendEmote(who,e=emoteAt(0)){
-  if(!(mode==="play"||(mode==="map"&&play==="online"))||(bubbles[who]&&performance.now()-bubbles[who].at<300))return;
+  if(!(mode==="play"||(mode==="map"&&play==="online"))||(bubbles[who]&&bubbles[who].e===e&&performance.now()-bubbles[who].at<300))return;
   showEmote(who,e);if(play==="online")net.send({t:"em",e});
 }
 // Ordem da bandeja, que o jogador arruma arrastando: os quatro primeiros são os do gesto, com 1, 2, 3 e 4 toques.
@@ -808,7 +809,7 @@ addEventListener("keydown",e=>{
   if(sheet){if(e.code==="Escape"){e.preventDefault();closeSheet()}return}
   if(mode==="editor"||e.ctrlKey||e.metaKey||e.altKey)return;
   const c=e.code,dir=KEYS[c];
-  const num=/^Digit[1-8]$/.test(c)?+c[5]:0;
+  const num=/^(Digit|Numpad)[1-8]$/.test(c)?+c.slice(-1):0;
   if(c==="Minus"||c==="Equal"){setContrast(settings.contrast+(c==="Equal"?5:-5));return}
   if(dir||num||["Space","Enter","Escape","KeyZ","KeyR","KeyE","KeyC","KeyL","Tab"].includes(c))e.preventDefault();else return;
   if(e.repeat&&!(mode==="map"&&dir))return;

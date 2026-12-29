@@ -19,7 +19,7 @@ No app vale para tudo. No navegador vale para o jogo; o editor continua seguindo
 
 **Emotes:** deixe um dedo na tela (parado ou andando) e toque com outro 1, 2, 3 ou 4 vezes para soltar o 1º, 2º, 3º ou 4º emote. Fala o personagem do dedo que ficou; no modo local, os dois dedos precisam estar na mesma metade.
 O botão do balão abre a bandeja: toque solta o emote, arrastar muda a ordem. Os pontinhos mostram quantos toques.
-No teclado: 1 a 8 seguem a ordem da bandeja, E solta o primeiro. No modo local, E é do Nori e Enter é da Caju.
+No teclado: 1 a 8 (de cima ou do teclado numérico) seguem a ordem da bandeja, E solta o primeiro. No modo local, E é do Nori e Enter é da Caju.
 
 ## Peças
 | Peça | O que faz |
@@ -28,7 +28,7 @@ No teclado: 1 a 8 seguem a ordem da bandeja, E solta o primeiro. No modo local, 
 | Botão de portão + Portão | aperta com caixa ou personagem; abre os portões ligados a ele (a ligação é um símbolo que só aparece no editor). Fecha ao soltar, ou fica aberto, conforme o ajuste do portão |
 | Chave + Porta com chave | quem pega carrega; qualquer chave abre qualquer porta com chave, uma chave por porta |
 | Buraco | ninguém passa; uma caixa empurrada tapa e vira ponte |
-| Rio | ninguém entra a pé; a caixa boia, é levada pela correnteza e carrega quem estiver em cima. Parada, serve de ponte |
+| Rio | ninguém entra a pé; a caixa boia, é levada pela correnteza e carrega quem estiver em cima. Parada, serve de ponte. Se a água der num buraco, a caixa cai nele e tapa |
 
 ## Mapa de fases (editor)
 Em **Mapas**, toque num lugar vazio e em "Criar fase aqui". Arraste para mudar de lugar; toque de novo na fase escolhida para editar.

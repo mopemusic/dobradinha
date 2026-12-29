@@ -79,7 +79,7 @@ function levelProps(props){
   if(g){input("number",g[3],v=>mutate(()=>g[3]=Math.max(1,Math.min(99,Math.trunc(Number(v)||1)))),props,"Botões apertados ao mesmo tempo");select([["0","Fecha quando soltam"],["1","Fica aberto"]],String(g[4]),v=>mutate(()=>g[4]=+v),props,"Depois de abrir")}
  }
  if(k==="hole")note("Ninguém passa. Uma caixa empurrada para dentro tapa o buraco e vira chão.",props);
- if(k==="river"){heading("Correnteza",props);swatches(ARROW.map((a,n)=>[n,a]),flowDir,n=>{flowDir=n;rebuild();draw()},props);note("Arraste no sentido da água: a correnteza segue o seu dedo. Caixa na água é levada, e dá para ir em cima dela.",props)}
+ if(k==="river"){heading("Correnteza",props);swatches(ARROW.map((a,n)=>[n,a]),flowDir,n=>{flowDir=n;rebuild();draw()},props);note("Arraste no sentido da água: a correnteza segue o seu dedo. Caixa na água é levada, e dá para ir em cima dela. Se a água apontar para um buraco, a caixa cai e tapa.",props)}
  if(k==="goal"){
   heading("Número da saída",props);swatches(EXITS.map(n=>[n,String(n)]),exit,n=>{exit=n;rebuild();draw()},props);
   note("Saídas com números diferentes podem levar a fases diferentes.",props);
