@@ -14,7 +14,7 @@ Jogo de quebra-cabeça em 1 bit para dois personagens, Nori e Caju. Sozinho, a d
 
 Z desfaz, R reinicia, Esc pausa, `-` e `=` mudam o contraste.
 
-**Rotação da tela** (Opções → TELA): AUTO segue o aparelho; DEITADA 1, DEITADA 2 (de ponta-cabeça em relação à 1) e EM PE ficam presas na posição escolhida.
+**Tela**: o jogo é sempre deitado. Com o celular em pé, o próprio jogo gira o desenho.
 Vale para tudo. No navegador do computador, o editor continua seguindo a janela.
 
 **Emotes:** deixe um dedo na tela (parado ou andando) e toque com outro 1, 2, 3 ou 4 vezes para soltar o 1º, 2º, 3º ou 4º emote. Fala o personagem do dedo que ficou; no modo local, os dois dedos precisam estar na mesma metade.
@@ -33,10 +33,9 @@ No teclado: 1 a 8 (de cima ou do teclado numérico) seguem a ordem da bandeja, E
 ## Criar no celular
 O editor roda na telinha do aparelho, no mesmo tamanho do jogo. Em volta ficam os controles:
 - Botões redondos: **VOLTA** (desfaz), **REFAZ**, **MENU** e **TESTA**.
-- Teclado de peças: escolha uma e toque na fase. Parede, rio, buraco e APAGA pintam enquanto o dedo corre; as outras seguem o dedo e ficam onde ele soltar.
+- Doze teclas de peças à esquerda; a escolhida fica acesa. Parede, rio, buraco e APAGA pintam enquanto o dedo corre; as outras seguem o dedo e ficam onde ele soltar.
 - **MOVE** arrasta uma peça que já está na fase. Um toque num portão ou numa saída mostra os ajustes dele.
-- Embaixo (ou à direita, deitado) aparecem só os ajustes da peça escolhida.
-- Sem espaço em volta, as peças abrem numa gaveta por cima da fase; a tela nunca encolhe.
+- À direita, MOVE, APAGA e FASES, e a telinha pequena com os ajustes da peça escolhida (no mapa, as ações da fase).
 - **FASES** abre o mapa. Salvar, abrir e exportar ficam em MENU > PROJETO.
 
 No computador o editor é a página completa, e só nela dá para mexer nas telas de Início, Pausa e Final.
@@ -49,15 +48,15 @@ Na História, vencer uma fase que não leva a nenhuma outra mostra a tela final.
 
 ## Sozinho
 Um toque troca de personagem na hora em que o dedo solta.
-Nos aparelhos com um lado para cada um (Dupla, Dobrável e Metal deitado) não há troca: a metade esquerda da tela comanda Nori e a direita Caju, ao mesmo tempo.
+No single não há troca pelo toque: a metade esquerda da tela comanda Nori e a direita Caju, ao mesmo tempo.
 No teclado, Espaço ou Tab trocam.
 
 ## Aparelho
-OPÇÕES > APARELHO troca a moldura: Dupla (padrão), Clássica, Eco, Bolso, Blocos, Dobrável, Metal, Cinza, Cristal ou Sem.
-Ela usa só o que sobra da tela e nunca diminui o jogo. É pintada uma vez; a cada quadro só a fase é redesenhada.
-O jogo usa sempre o maior tamanho inteiro. Se cobrir até 6 linhas da parede de baixo (e mais 2 da de cima) fizer o pixel crescer um inteiro, ele cobre.
-Se a fase tiver chão ou saída na última fileira, o cenário sobe para mostrar tudo.
-Para criar outra: um `src/bezel-NOME.js` com `BEZEL.novo({...})` e o nome na lista `APARELHOS` do `build.js`. `bezel-real.js` tem as peças dos realistas.
+Um só, no jogo e no editor: alumínio escovado, com Nori e Caju. No corpo ficam desfazer, pausa, comunicação e a rodinha de contraste; reiniciar está no menu de pausa. Os botões acendem na hora do toque.
+
+A tela usa sempre um número inteiro de pixels, o maior que deixa a moldura aparecer em volta (4x em 2340×1080). Se a fase tem passagem, peça ou saída onde uma arte encosta na tela, a arte recua.
+
+Os desenhos e as medidas estão em `arte/aparelho` (veja o LEIA.md). `node arte/aparelho/assa.js` transforma tudo em `src/aparelho.json`; `src/aparelho.js` monta o corpo no tamanho exato da tela, uma vez.
 
 ## Compartilhar
 No mapa, o botão da direita compartilha a fase escolhida e o da esquerda lê uma fase (teclas C e L). No editor: "Compartilhar" e "Ler QR".
@@ -79,7 +78,7 @@ As 5 portas são as mesmas para todo mundo que tem o jogo. Os dois precisam esta
 ## Arquivos
 - `index.html`: jogo + editor em um arquivo só, gerado por `node build.js`. Também abre direto do disco.
 - `src/`: código separado.
-  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `bezel*.js` aparelhos · `sound.js` sons · `sala.js` sala, convite e amigos · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` regras do editor e página do computador · `editor-tela.js` editor na telinha (toque)
+  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `aparelho.js` corpo do console · `letras.js` letras pequenas · `sound.js` sons · `sala.js` sala, convite e amigos · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` regras do editor e página do computador · `editor-tela.js` editor na telinha (toque)
 - `android/`: projeto do APK. `ANDROID_JAR=... android/build.sh` gera o APK assinado.
 - `versao.json`: número e nome da versão. `versao.txt`: a versão publicada, com a assinatura.
 

@@ -69,7 +69,7 @@ function addNewLevels(p){
   if(first&&!p.levels.some(l=>Object.values(l.next).includes(first.id))){const l=old.reverse().find(x=>EXITS.some(e=>goalExits(x).includes(e)&&!x.next[e]));if(l)l.next[goalExits(l).find(e=>!l.next[e])]=first.id}
   p.rev=to;return fixWorld(p);
 }
-let progress=store.get("progresso:"+PID,{}), settings=Object.assign({ctl:"swipe",sound:true,contrast:100,rot:"auto",bezel:"dupla"},store.get("opcoes",{}));
+let progress=store.get("progresso:"+PID,{}), settings=Object.assign({ctl:"swipe",sound:true,contrast:100},store.get("opcoes",{}));
 
 if(typeof progress==="number"){const n=progress;progress={};project.levels.slice(0,n).forEach(l=>progress[l.id]=[1])}
 function recordExits(id,used){progress[id]=[...new Set((progress[id]||[]).concat(used))];store.set("progresso:"+PID,progress)}
@@ -180,28 +180,14 @@ class Puzzle{
 // O canvas tem a resolução física da tela (1 para 1) e cada pixel do jogo é
 // desenhado como um bloco de S×S pixels físicos, com S sempre INTEIRO.
 const root=$("game"),board=$("board"),ctx=board.getContext("2d",{alpha:false}),bg=document.createElement("canvas"),bgx=bg.getContext("2d",{alpha:false});
-let CT=0,CB=0; // linhas da parede de fora escondidas em cima e embaixo
 let S=1,VW=WIDTH,VH=HEIGHT,OX=0,OY=0,dirty=true,bgKey="",hud=[];
-// ===== ROTAÇÃO ===== A posição escolhida fica presa ao corpo do aparelho. Quem puder travar a tela trava
-// (app Android, navegador em tela cheia); no resto o próprio jogo gira o desenho e os toques.
-const ROTS=["auto","land","land2","port"],ROTNAME={auto:"AUTO",land:"DEITADA 1",land2:"DEITADA 2",port:"EM PE"};
+// ===== DEITADO ===== O aparelho é sempre deitado. Quem puder travar a tela trava (app Android, navegador em tela cheia);
+// no celular em pé, o próprio jogo gira o desenho e os toques.
 let turn=0,rawW=0,rawH=0; // turn: quartos de volta no sentido horário
-function turnFor(w,h){
-  const wide=w>h,want=settings.rot,flat=want==="land"||want==="land2";
-  if(!ROTS.includes(want)||want==="auto"||((window.App||!flat)&&flat===wide))return 0;
-  const o=screen.orientation,angle=((o&&typeof o.angle==="number"?o.angle:window.orientation||0)+360)%360;
-  const wideDevice=wide===(angle%180===0); // tablet ou PC: a posição natural já é deitada
-  const goal=want==="port"?(wideDevice?270:0):(wideDevice?0:90)+(want==="land2"?180:0);
-  const t=((goal-angle)/90+8)%4|0;
-  return (t%2===1)===(flat!==wide)?t:flat!==wide?1:0;
-}
+const turnFor=(w,h)=>TOUCH&&h>w?1:0;
 function lockScreen(){
-  if(window.App){if(window.App.rotate)window.App.rotate(settings.rot);return}
-  const o=screen.orientation;if(!o||!o.lock)return;
-  try{
-    if(settings.rot==="auto")o.unlock();
-    else if(document.fullscreenElement)o.lock({land:"landscape-primary",land2:"landscape-secondary",port:"portrait-primary"}[settings.rot]).catch(()=>{});
-  }catch(e){}
+  if(window.App){if(window.App.rotate)window.App.rotate("land");return}
+  const o=screen.orientation;if(TOUCH&&o&&o.lock&&document.fullscreenElement)try{o.lock("landscape").catch(()=>{})}catch(e){}
 }
 const refit=()=>fit(rawW,rawH);
 // Posição do dedo já no sentido em que o jogo está desenhado.
@@ -215,27 +201,31 @@ function fit(w,h){
   const r=window.devicePixelRatio||1;board.style.width=w/r+"px";board.style.height=h/r+"px";
   if(turn%2)[w,h]=[h,w];
   if(sheet)fitSheet();
-  S=Math.max(1,Math.floor(Math.min(w/WIDTH,h/HEIGHT)));CT=CB=0;
-  // Se esconder até 8 linhas da parede de fora faz o pixel crescer um inteiro, vale: até 6 embaixo, depois até 2 em cima.
-  const maior=Math.floor(Math.min(w/WIDTH,h/(HEIGHT-8)));
-  if(maior>S){S=maior;const falta=Math.max(0,Math.ceil(HEIGHT-h/S));CB=Math.min(6,falta);CT=falta-CB}
-  VW=Math.ceil(w/S);VH=Math.ceil(h/S);OX=Math.floor((w/S-WIDTH)/2);OY=CT+CB?-CT:Math.floor((h/S-HEIGHT)*(h>w?.38:.5));
-  bg.width=VW;bg.height=VH;ctx.imageSmoothingEnabled=bgx.imageSmoothingEnabled=false;
-  bgKey=pintado="";bezels={};dirty=true;layoutHud();touches.clear();
+  // S é sempre inteiro. O aparelho escolhe: o maior que deixa a moldura inteira em volta.
+  S=APARELHO.escala(w,h,r);VW=Math.ceil(w/S);VH=Math.ceil(h/S);OX=Math.floor((w/S-WIDTH)/2);OY=Math.floor((h/S-HEIGHT)/2);
+  APARELHO.mede(w,h,S,OX,OY);
+  bg.width=WIDTH;bg.height=HEIGHT;ctx.imageSmoothingEnabled=bgx.imageSmoothingEnabled=false;
+  bgKey=pintado="";dirty=true;layoutHud();touches.clear();
   if(ready)render(performance.now());
 }
-// ===== APARELHO ===== O corpo de portátil em volta da fase vem pronto de bezel.js e fica guardado:
-// só é redesenhado quando muda a tela, o modelo ou o emote do botão. S não depende dele.
-let bezel=null,bezels={}; // bezel: posição dos botões, da roda e da bandeja
-const modelo=()=>BEZEL.acha(settings.bezel);
-function casco(jogo){
-  const ap=modelo(),ed=mode==="editor",k=ed?"editor":ap.fisico?"unico":(ap.sempre||jogo)+":"+emoteAt(0); // o realista não mostra o emote no botão
-  if(bezels.de!==ap)bezels={de:ap};
-  return bezels[k]||(bezels[k]=BEZEL.cria(ap,{VW,VH,OX,OY,S,CT,CB,editor:ed,jogo:ap.sempre||jogo,emote:EMOTES[emoteAt(0)],alvo:44*(window.devicePixelRatio||1)/S}));
+// ===== CORPO ===== Vem pronto de aparelho.js. Aqui só se decide se Nori, Caju e o título recuam, para nunca cobrir a fase.
+const SEM_RECUO={e:false,d:false,b:false};let recuoDe=null,recuo=SEM_RECUO;
+function recuosDe(def,tudo){ // tudo: vale qualquer chão (editor); senão, só o que dá para alcançar ou ver
+  const parede=new Set(),usa=new Set();for(const [x,y,w,h] of def.walls)for(let a=Math.floor(x/16);a<Math.ceil((x+w)/16);a++)for(let b=Math.floor(y/16);b<Math.ceil((y+h)/16);b++)parede.add(a+","+b);
+  for(const k of ["players","boxes","buttons","doors","plates","gates","keys","locks","holes","river"])for(const p of def[k]||[])if(p)usa.add(p[0]+","+p[1]);
+  const visto=new Set(usa),fila=[...usa].map(k=>k.split(",").map(Number));
+  if(tudo)for(let x=0;x<20;x++)for(let y=0;y<13;y++)if(!parede.has(x+","+y))visto.add(x+","+y);
+  while(!tudo&&fila.length){const [x,y]=fila.pop();for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=a+","+b;if(a>=0&&a<20&&b>=0&&b<13&&!visto.has(k)&&!parede.has(k)){visto.add(k);fila.push([a,b])}}}
+  const mao=Math.floor(APARELHO.alturaDaMao()/16),r={e:false,d:false,b:false};
+  for(const k of visto){const [x,y]=k.split(",").map(Number);if(y===12&&x>=0&&x<20)r.b=true;if(y>=mao&&y<13){if(x===0)r.e=true;if(x===19)r.d=true}}
+  return r;
 }
-function nextBezel(){
-  const ids=BEZEL.lista.map(a=>a.id).concat("sem");settings.bezel=ids[(ids.indexOf(settings.bezel)+1)%ids.length];store.set("opcoes",settings);refit();
+function casco(){
+  const ed=mode==="editor",def=ed?editor.tela.fase:mode==="play"&&game?game.def:null,k=ed?editor.tela.versao:def;
+  if(recuoDe!==k||k===null){recuoDe=k;recuo=def?recuosDe(def,ed):SEM_RECUO}
+  return APARELHO.corpo(ed,recuo);
 }
+let bezel=null; // posição dos botões, da roda e da bandeja
 const sprites={};let darkFont,lightFont,ready=false;
 function image(name,x,y,c=ctx){const im=sprites[name];if(im)c.drawImage(im,Math.round(x),Math.round(y))}
 function font(text,cx,y,ink="light",g=ctx){
@@ -248,29 +238,23 @@ function tile(name,x,y,w,h,alpha=1){
 // O cenário fixo é desenhado uma vez só e depois copiado pronto.
 // O que está em volta da fase não muda: é pintado uma vez e fica na tela. A cada quadro só a fase é redesenhada.
 let pintado="",inteiro=true,fora=false;const cena=document.createElement("canvas");cena.width=cena.height=1;
-function backdrop(key,walls,sobe=0){
-  const ap=modelo(),ed=mode==="editor";let corpo=ap&&casco(mode==="play"||ed);if(ap&&ed)corpo=editor.tela.corpo(corpo);if(ap)key+=":"+ap.id+(mode==="play")+emoteAt(0);
+let casca=null,adianta=0;const gira=()=>ctx.setTransform(...(turn?[0,S,-S,0,rawW,0]:[S,0,0,S,0,0]));const giroDaRoda=()=>(100-settings.contrast)/75;
+function emPixels(f){ctx.save();ctx.scale(1/S,1/S);ctx.imageSmoothingEnabled=true;f();ctx.restore()}
+function backdrop(key,walls){
+  const ed=mode==="editor";let corpo=casco();if(ed)corpo=editor.tela.corpo(corpo);
+  if(bezel!==corpo.layout){bezel=corpo.layout;hud=bezel.hud;tray=Object.assign(bezel.bandeja,{open:tray.open})}
   if(bgKey!==key){
-    bgKey=key;bgx.fillStyle=DARK;bgx.fillRect(0,0,VW,VH);bgx.save();bgx.translate(OX,OY);
-    bgx.beginPath();bgx.rect(0,0,WIDTH,HEIGHT);bgx.clip();
-    bgx.fillStyle=LIGHT;bgx.fillRect(0,0,WIDTH,HEIGHT);tile("tiledbackground.png",0,0,WIDTH,HEIGHT,.05);
-    for(const [x,y,w,h] of walls)tile("fundoemblocos.png",x,y-sobe,w,h);
-    bgx.restore();
-    if(ap&&!ap.fisico)bgx.drawImage(corpo.canvas,0,0);
-    if(!ap&&ed){bgx.save();bgx.translate(OX,OY);editor.tela.pintaTeclas(bgx);bgx.restore()}
-    if(ap&&ap.fisico){ // fundo da fase já no tamanho final, com o reflexo do vidro: a cada quadro é só copiar
-      if(cena.width!==WIDTH*S)cena.width=WIDTH*S;if(cena.height!==HEIGHT*S)cena.height=HEIGHT*S;
-      const g=cena.getContext("2d",{alpha:false}),y=Math.max(0,-OY),h=Math.min(HEIGHT,VH-OY)-y;
-      g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;g.drawImage(bg,OX,OY+y,WIDTH,h,0,y,WIDTH,h);if(corpo.vidro)corpo.vidro(g);
-    }
+    bgKey=key;bgx.fillStyle=LIGHT;bgx.fillRect(0,0,WIDTH,HEIGHT);tile("tiledbackground.png",0,0,WIDTH,HEIGHT,.05);
+    for(const [x,y,w,h] of walls)tile("fundoemblocos.png",x,y,w,h);
+    if(cena.width!==WIDTH*S)cena.width=WIDTH*S;if(cena.height!==HEIGHT*S)cena.height=HEIGHT*S; // já no tamanho final, com o reflexo do vidro: a cada quadro é só copiar
+    const g=cena.getContext("2d",{alpha:false});g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;g.drawImage(bg,0,0);corpo.vidro(g);
   }
-  ctx.setTransform(...[[S,0,0,S,0,0],[0,S,-S,0,rawW,0],[-S,0,0,-S,rawW,rawH],[0,-S,S,0,0,rawH]][turn]);
-  if(inteiro){ctx.fillStyle=DARK;ctx.drawImage(ap&&ap.fisico?corpo.canvas:bg,0,0,VW,VH)}
+  if(casca!==corpo){casca=corpo;if(!ed){clearTimeout(adianta);adianta=setTimeout(()=>{if(casca===corpo)APARELHO.preparaLuz(corpo.canvas)},250)}} // a luz já fica pronta antes do primeiro toque
+  gira();
+  if(inteiro){ctx.drawImage(corpo.canvas,0,0,VW,VH);emPixels(()=>APARELHO.cilindroEm(ctx,giroDaRoda()))}
   ctx.translate(OX,OY);
   if(!inteiro){ctx.beginPath();ctx.rect(0,0,WIDTH,HEIGHT);ctx.clip()}
-  if(ap&&ap.fisico)ctx.drawImage(cena,0,0,WIDTH,HEIGHT);
-  else if(!inteiro){const y=Math.max(0,-OY),h=Math.min(HEIGHT,VH-OY)-y;ctx.drawImage(bg,OX,OY+y,WIDTH,h,0,y,WIDTH,h)}
-
+  ctx.drawImage(cena,0,0,WIDTH,HEIGHT);
 }
 const ICONS={
   undo:["...#.....","..##.....",".#######.","..##....#","...#....#","........#","........#","..######."],
@@ -279,17 +263,7 @@ const ICONS={
   back:["....##...","...##....","..##.....",".##......",".##......","..##.....","...##....","....##..."]};
 function icon(name,x,y,ink){ctx.fillStyle=ink;ICONS[name].forEach((r,j)=>{for(let i=0;i<9;i++)if(r[i]==="#")ctx.fillRect(x+i,y+j,1,1)})}
 function frame(x,y,w,h,color,g=ctx){g.fillStyle=color;g.fillRect(x+1,y,w-2,1);g.fillRect(x+1,y+h-1,w-2,1);g.fillRect(x,y+1,1,h-2);g.fillRect(x+w-1,y+1,1,h-2)}
-function layoutHud(){
-  const spare=VH-(OY+HEIGHT),side=VW-(OX+WIDTH);
-  if(spare>=60)hud=[["undo",24],["restart",104],["emote",184],["pause",264]].map(([a,x])=>({a,x,y:HEIGHT+14,w:32,h:32,pad:12}));
-  else if(side>=30&&OX>=30){
-    const n=Math.min(32,side-2),x=WIDTH+((side-n)>>1),l=-((OX+n)>>1),at=(a,x,y)=>({a,x,y,w:n,h:n,pad:8});
-    hud=[at("pause",x,4),at("emote",x,20+n),at("undo",l,4),at("restart",l,20+n)];
-  }else hud=[{a:"undo",x:0,y:CT,w:16,h:16-CT,pad:12},{a:"restart",x:32,y:CT,w:16,h:16-CT,pad:10},{a:"emote",x:272,y:CT,w:16,h:16-CT,pad:10},{a:"pause",x:304,y:CT,w:16,h:16-CT,pad:12}];
-  // Bandeja de emotes: embaixo dos botões em pé; no canto da fase, deitado.
-  tray=spare>=130?{x:96,y:HEIGHT+58}:{x:170,y:20};
-  bezel=modelo()?casco(true).layout:null;if(bezel){hud=bezel.hud;tray=bezel.bandeja}
-}
+function layoutHud(){bezel=null;if(ready&&APARELHO.A){bezel=casco().layout;hud=bezel.hud}}
 let tray={x:170,y:20};
 let toastText=[],toastEnd=0;
 function toast(...lines){toastText=lines;toastEnd=performance.now()+2600;dirty=true}
@@ -570,7 +544,7 @@ const FRAME=[[0,0,320,16],[0,184,320,16],[0,16,16,168],[304,16,16,168]];
 const L=(text,cx,y,action,hit)=>({text,x:cx-text.length*8,y,action:action||"none",ink:"dark",hit});
 const SCREENS={
   mode:()=>[L("COMO JOGAR?",160,32),L("SINGLE PLAYER",160,72,"solo"),L("MULTI LOCAL",160,104,"local"),L("MULTI ONLINE",160,136,"online")],
-  options:()=>[L("OPCOES - V"+VERSAO,160,18),L("CONTROLE TOUCH:",160,40),L(settings.ctl==="swipe"?"[SWIPE]":"SWIPE",160,58,"swipe"),L(settings.ctl==="joy"?"[JOYSTICK]":"JOYSTICK",160,76,"joy"),L(settings.sound?"SOM: LIGADO":"SOM: DESLIGADO",160,96,"sound"),L("APARELHO: "+(modelo()?modelo().nome:"SEM"),160,114,"bezel"),L("TELA: "+(ROTNAME[settings.rot]||"AUTO"),160,132,"rot"),L("VOLTAR",160,160,"back")],
+  options:()=>[L("OPCOES - V"+VERSAO,160,18),L("CONTROLE TOUCH:",160,40),L(settings.ctl==="swipe"?"[SWIPE]":"SWIPE",160,58,"swipe"),L(settings.ctl==="joy"?"[JOYSTICK]":"JOYSTICK",160,76,"joy"),L(settings.sound?"SOM: LIGADO":"SOM: DESLIGADO",160,96,"sound"),L("VOLTAR",160,160,"back")],
   gender:()=>[L("QUEM E VOCE?",160,32),L("CAJU",88,112,"girl",[24,56,128,96]),L("NORI",232,112,"boy",[168,56,128,96])],
   map:()=>[Object.assign(L(guest()?(map.tab==="host"?"":"SUGERIR"):"JOGAR",160,164,"play"),{hit:[80,136,160,48]})]
 };
@@ -589,8 +563,6 @@ function activate(a){
   if(!["play","back","restart"].includes(a))sound("ok");
   if(acaoSala(a))return;
   if(a==="sound"){settings.sound=!settings.sound;store.set("opcoes",settings);wakeAudio();setTimeout(()=>sound("ok"),60);dirty=true}
-  if(a==="rot"){settings.rot=ROTS[(ROTS.indexOf(settings.rot)+1)%ROTS.length];store.set("opcoes",settings);lockScreen();refit()}
-  if(a==="bezel")nextBezel();
   if(a==="start"){if(TOUCH&&!window.App&&root.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});go("mode")}
   if(a==="create")go("editor");
   if(a==="options"){optionsFrom=mode;go("options")}
@@ -650,13 +622,11 @@ function drawMenu(now){
   }
   if(test||(mode!=="start"&&mode!=="end")){ctx.fillStyle=DARK;ctx.fillRect(0,0,20,16);icon("back",5,4,LIGHT)}
 }
-const aberta=def=>{if(aberta.de!==def){aberta.de=def;aberta.sim=false;for(let x=0;x<20;x++)if(!game.walls.has(x+",12"))aberta.sim=true}return aberta.sim};
 function drawPlay(now){
   const def=game.def,st=game.state,f=Math.floor(now/200),flow=Math.floor(now/100)%8;
-  // Fase com passagem ou chão na última fileira, onde a tela maior corta: o cenário sobe para mostrar tudo.
-  const sobe=CB&&aberta(def)?CB:0;backdrop("play"+sobe,def.walls,sobe);
-  ctx.save();ctx.beginPath();ctx.rect(0,0,WIDTH,HEIGHT);ctx.clip();ctx.translate(0,-sobe); // quem sai some na borda da fase
-  if(!sobe)font(def.name,WIDTH/2,CT?CT-1:0); // antes das peças: porta na parede de cima fica na frente do nome
+  backdrop("play",def.walls);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,WIDTH,HEIGHT);ctx.clip(); // quem sai some na borda da fase
+  font(def.name,WIDTH/2,0); // antes das peças: porta na parede de cima fica na frente do nome
   for(const r of def.river){
     const x=r[0]*16,y=r[1]*16;blit(art.river[r[2]][flow],x,y);ctx.fillStyle=LIGHT; // margem clara, para o rio não sumir entre paredes
     DIRS.forEach(([a,b])=>{if(!game.water([r[0]+a,r[1]+b]))ctx.fillRect(x+(a>0?15:0),y+(b>0?15:0),a?1:16,b?1:16)});
@@ -693,24 +663,12 @@ function drawPlay(now){
       ctx.fillStyle=DARK;ctx.fillRect(x+5,Y,6,1);ctx.fillRect(x+6,Y+1,4,1);ctx.fillRect(x+7,Y+2,2,1);
     }
   });
-  if(sobe){ // o nome desce até onde a tela começa, com fundo
-    ctx.fillStyle=DARK;const w=Math.min(20,def.name.length)*16;ctx.fillRect(160-w/2,16,w,CT+sobe-1);font(def.name,WIDTH/2,sobe+(CT?CT-1:0));
-  }
   heads.forEach(([x,y],i)=>drawBubble(i,x,y,now));
   if(play==="online"&&net.away&&!st.escaped[1-me])zzz(heads[1-me][0]+5,heads[1-me][1]-2,now);
   const fade=1-(now-levelStarted)/FADE_MS;
   if(fade>0){ctx.fillStyle="rgba(5,27,44,"+fade+")";ctx.fillRect(0,0,WIDTH,HEIGHT)}
   ctx.restore();
-  if(!bezel||bezel.naFase)for(const h of hud)drawHud(h);
   if(settings.ctl==="joy")for(const t of touches.values())drawJoystick(t);
-}
-function drawHud(h){
-  ctx.fillStyle=DARK;ctx.fillRect(h.x,h.y,h.w,h.h);if(h.w>16)frame(h.x,h.y,h.w,h.h,LIGHT);
-  const x=h.x+((h.w-9)>>1),y=h.y+((h.h-8)>>1);
-  if(mode==="editor"){ctx.fillStyle=LIGHT;BEZEL.kit.EDICAO[h.a].forEach((r,j)=>{for(let i=0;i<9;i++)if(r[i]==="#")ctx.fillRect(x+i,y+j,1,1)});return}
-  if(h.a!=="emote"){icon(h.a==="restart"?"redo":h.a,x,y,LIGHT);return}
-  // Balãozinho com o emote padrão dentro: mostra o que o gesto manda com um toque.
-  if(h.w>16){speech(h.x+(h.w>>1),h.y+(h.h>>1)+7);blit(art.emote[emoteAt(0)],x,h.y+(h.h>>1)-6)}else{ctx.fillStyle=LIGHT;ctx.fillRect(h.x+1,h.y+1,14,11);ctx.fillRect(h.x+6,h.y+12,3,1);ctx.fillRect(h.x+7,h.y+13,1,1);blit(art.emote[emoteAt(0)],h.x+3,h.y+3)}
 }
 // Balão de fala 15×12 com rabicho; (x,y) é a ponta.
 function speech(x,y){
@@ -726,7 +684,6 @@ function drawBubble(i,x,y,now){
   speech(X,Y);blit(art.emote[bubbles[i].e],X-4,Y-12);
 }
 const CELL=[32,28];
-const mapEmote={a:"emote",x:304,y:0,w:16,h:16,pad:12};
 const trayPos=()=>mode==="map"?{x:170,y:20}:tray;
 function drawTray(){
   const {x,y}=trayPos();ctx.fillStyle=LIGHT;ctx.fillRect(x-3,y-3,134,62);frame(x-2,y-2,132,60,DARK);
@@ -738,25 +695,7 @@ function drawTray(){
   });
   if(held&&held.on)speech(held.x,held.y-2),blit(art.emote[emoteAt(held.n)],held.x-4,held.y-14);
 }
-// ===== CONTRASTE ===== (roda lateral de Game Boy: menos contraste = o escuro some no claro e a tela perde um pouco de brilho)
-const WHEEL={x:305,w:14,h:66,top:26,len:36};
-const wheelX=()=>bezel&&bezel.roda?bezel.roda.x:WHEEL.x;
-const wheelBox=()=>bezel&&bezel.roda?bezel.roda.toque:[mode==="play"?298:294,wheelY(),50,WHEEL.h+4];
-function wheelY(){ // no aparelho; sem ele, na parede direita, o mais alto que der sem cobrir uma passagem
-  if(bezel&&bezel.roda)return bezel.roda.y;
-  if(mode!=="play"||!game)return 18;
-  for(let y=18;y<=122;y+=8){let k=Math.floor(y/16);const end=(y+WHEEL.h-1)/16;while(k<=end&&game.walls.has("19,"+k))k++;if(k>end)return y}
-  return 18;
-}
-function drawWheel(){
-  const y=wheelY(),x=wheelX(),k=(100-settings.contrast)/75,ap=modelo();
-  if(ap&&ap.roda&&bezel&&bezel.roda){ap.roda(ctx,x,y,k,S);return}
-  ctx.fillStyle=DARK;ctx.fillRect(x,y,WHEEL.w,WHEEL.h);frame(x,y,WHEEL.w,WHEEL.h,LIGHT);
-  blit(art.contrast,x+3,y+4);
-  ctx.fillStyle=LIGHT;ctx.fillRect(x+6,y+WHEEL.top-6,1,WHEEL.len+6);ctx.fillRect(x+7,y+WHEEL.top-6,1,WHEEL.len+6);
-  for(let i=0;i<=4;i++)ctx.fillRect(x+3,y+WHEEL.top-4+i*9,2,1);
-  const K=y+WHEEL.top-6+Math.round(k*(WHEEL.len));ctx.fillStyle=DARK;ctx.fillRect(x+2,K-1,10,7);ctx.fillStyle=LIGHT;ctx.fillRect(x+3,K,8,5);ctx.fillStyle=DARK;ctx.fillRect(x+4,K+2,6,1);
-}
+// ===== CONTRASTE ===== (a rodinha do corpo: menos contraste = o escuro some no claro e a tela perde um pouco de brilho)
 function setContrast(v){v=clamp(Math.round(v),25,100);if(v===settings.contrast)return;settings.contrast=v;store.set("opcoes",settings);dirty=true}
 // Um véu só faz os dois efeitos: puxa o escuro para o claro (a) e depois tudo um pouco para o escuro (b).
 function veil(c){
@@ -764,7 +703,7 @@ function veil(c){
   return "rgba("+mix(139,5)+","+mix(200,27)+","+mix(254,44)+","+A.toFixed(4)+")";
 }
 let wheeling=null; // {id, y do dedo, contraste no início, já arrastou}
-const wheelTo=y=>setContrast(100-75*(y-wheelY()-WHEEL.top+4)/WHEEL.len);
+const wheelTo=y=>setContrast(100-75*(y-bezel.roda.y-bezel.roda.topo)/bezel.roda.curso);
 
 function disc(cx,cy,r,color){ctx.fillStyle=color;for(let y=-r;y<=r;y++){const w=Math.floor(Math.sqrt(r*r-y*y+r*.8));ctx.fillRect(cx-w,cy+y,w*2+1,1)}}
 function drawJoystick(t){
@@ -772,32 +711,32 @@ function drawJoystick(t){
   disc(x,y,R,LIGHT);disc(x,y,R-1,DARK);
   const a=(t.x-t.ax)*u,b=(t.y-t.ay)*u,m=Math.max(1,Math.hypot(a,b)/Math.max(1,R-k));disc(Math.round(x+a/m),Math.round(y+b/m),k,LIGHT);
 }
+const corpoAtual=()=>mode==="editor"?casca:casco(); // mudou de fase e a arte recuou: repinta tudo
 function render(now){
-  if((mode==="editor"&&!TELA)||!ready)return;
+  if((mode==="editor"&&!TELA)||!ready||!APARELHO.A)return;
   const espera=play==="online"&&net.waiting&&(mode==="play"||mode==="map"),lines=espera?[net.away&&parceiro?parceiro.n+" JA VOLTA":"RECONECTANDO..."]:now<toastEnd?toastText:null;
-  const solto=(!!lines&&lines.some(l=>l.length>18))||tray.open||!!wheeling||(settings.ctl==="joy"&&touches.size>0),chave=[mode==="play",mode==="editor"&&editor.tela.versao,settings.bezel,settings.contrast,emoteAt(0),mode==="play"?"":play].join();
-  inteiro=solto||fora||pintado!==chave;fora=solto;pintado=chave;ctx.save();
+  const solto=(!!lines&&lines.some(l=>l.length>18))||tray.open||!!wheeling||(settings.ctl==="joy"&&touches.size>0),chave=[mode==="play",mode==="editor"&&editor.tela.versao,settings.contrast].join();
+  inteiro=solto||fora||pintado!==chave||casca!==corpoAtual();fora=solto;pintado=chave;ctx.save();
   if(mode==="play")drawPlay(now);else if(mode==="editor")editor.tela.desenha();else drawMenu(now);
-  if(mode==="map"&&play==="online")drawHud(mapEmote);
   if(tray.open)drawTray();
-  if(mode!=="editor"||(bezel&&bezel.roda))drawWheel();
   if(lines){
     const w=Math.max(...lines.map(l=>l.length))*16+16,h=lines.length*18+8,x=160-w/2,y=mode==="play"?HEIGHT-h-12:espera?42:80-h/2;
     ctx.fillStyle=LIGHT;ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=DARK;ctx.fillRect(x,y,w,h);lines.forEach((l,i)=>font(l,160,y+5+i*18));
   }
-  const ap=modelo(),real=ap&&ap.fisico; // no aparelho realista o contraste mexe só na tela, e a borda faz sombra nela
-  if(settings.contrast<100){ctx.fillStyle=veil(settings.contrast);real?ctx.fillRect(0,0,WIDTH,HEIGHT):ctx.fillRect(-OX,-OY,VW,VH)}
-  if(real){for(const f of casco(true).sombra)ctx.drawImage(...f)}
+  // o contraste mexe só na tela; a sombra da borda e as artes que encostam nela vêm por cima
+  if(settings.contrast<100){ctx.fillStyle=veil(settings.contrast);ctx.fillRect(0,0,WIDTH,HEIGHT)}
+  for(const f of casca.sombra)ctx.drawImage(...f);
   ctx.restore();
+  if(APARELHO.acesos){ctx.save();gira();emPixels(()=>APARELHO.luz(ctx,casca.canvas,mode==="editor"?editor.tela.versao:0,giroDaRoda(),now,inteiro));ctx.restore()}
 }
 let lastBeat=-1,avisoVisto=0;
 function tick(now){
   requestAnimationFrame(tick);
-  if(mode==="editor"){if(TELA&&(dirty||wheeling||toastEnd>avisoVisto)){if(now>toastEnd)avisoVisto=toastEnd;dirty=false;render(now)}return}
+  if(mode==="editor"){if(TELA&&(dirty||wheeling||APARELHO.acesos||toastEnd>avisoVisto)){if(now>toastEnd)avisoVisto=toastEnd;dirty=false;render(now)}return}
   if(mode==="play"){attempt(0,now,true);attempt(1,now,true)}
   runRiver(now);
   // Parado, redesenha só 10x por segundo; em movimento, na taxa máxima da tela.
-  const beat=Math.floor(now/100),live=mode==="sala"||mode==="chama"||(mode==="play"&&(moving()||wheeling||now-levelStarted<FADE_MS+50));
+  const beat=Math.floor(now/100),live=APARELHO.acesos>0||mode==="sala"||mode==="chama"||(mode==="play"&&(moving()||wheeling||now-levelStarted<FADE_MS+50));
   if(dirty||live||beat!==lastBeat){dirty=false;lastBeat=beat;render(now)}
 }
 
@@ -855,25 +794,27 @@ board.addEventListener("pointerdown",e=>{
   const r=(window.devicePixelRatio||1)/S,x=c.x*r-OX,y=c.y*r-OY;dirty=true;
   // Outro dedo do mesmo toque múltiplo: não vale como botão nem slider.
   const fresh=mode==="play"&&[...touches.values()].some(t=>!t.used&&when(e)-t.at<150&&junto(t,{half:x<WIDTH/2?0:1}));
-  if(!wheeling&&!fresh&&(mode!=="editor"||(bezel&&bezel.roda))&&inBox(x,y,wheelBox())){
+  if(!wheeling&&!fresh&&inBox(x,y,bezel.roda.toque)){
     wheeling={id:e.pointerId,x,y,from:settings.contrast,used:false};try{board.setPointerCapture(e.pointerId)}catch(x){}return;
   }
+  const botao=fresh?null:hud.filter(h=>inBox(x,y,[h.x-h.pad,h.y-h.pad,h.w+2*h.pad,h.h+2*h.pad])).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
+  if(botao)APARELHO.acende(botao.a,e.pointerId,performance.now()); // o contato fecha na hora
   if(mode==="editor"){if(editor.tela.desce(x,y,e.pointerId))try{board.setPointerCapture(e.pointerId)}catch(x){}return}
   if(tray.open){
     const p=trayPos(),n=trayCell(x,y);if(held)return;
     if(n>=0){held={id:e.pointerId,n,x,y,sx:x,sy:y,on:false};try{board.setPointerCapture(e.pointerId)}catch(x){}return}
     tray.open=inBox(x,y,[p.x-6,p.y-6,140,68]);return;
   }
-  if(mode==="map"&&play==="online"&&inBox(x,y,[288,-20,60,38])){tray.open=true;return}
   if(mode==="play"){
-    const hits=hud.filter(h=>inBox(x,y,[h.x-h.pad,h.y-h.pad,h.w+2*h.pad,h.h+2*h.pad])).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y));
-    if(hits.length&&!fresh){const a=hits[0].a;a==="pause"?back():a==="emote"?tray.open=true:act({k:a==="undo"?"u":"r"});return}
+    if(botao){const a=botao.a;a==="pause"?back():a==="emote"?tray.open=true:act({k:"u"});return}
     const half=x<WIDTH/2?0:1;porToque=true;
     touches.set(e.pointerId,{half,who:dono(half),ax:c.x,ay:c.y,x:c.x,y:c.y,dir:null,used:false,at:when(e),n:0,falou:0});
     try{board.setPointerCapture(e.pointerId)}catch(x){}
     return;
   }
-  if(bezel&&modelo().sempre&&hud.some(h=>h.a==="undo"&&inBox(x,y,[h.x-h.pad,h.y-h.pad,h.w+2*h.pad,h.h+2*h.pad]))){back();return} // botão de verdade: VOLTA também volta de menu
+  if(botao){ // fora da partida: VOLTA volta de menu; PAUSA continua o jogo; o balão fala no mapa, a dois
+    if(botao.a==="undo")back();else if(botao.a==="pause"&&mode==="pause")activate("resume");else if(botao.a==="emote"&&mode==="map"&&play==="online")tray.open=true;return;
+  }
   if((test||(mode!=="start"&&mode!=="end"))&&inBox(x,y,[-40,-24,84,46])){back();return}
   if(mode==="map"){
     const tool=mapButtons().find(b=>inBox(x,y,[b.x-10,154,44,40]));if(tool){sound("ok");tool.f();return}
@@ -894,8 +835,8 @@ board.addEventListener("pointermove",e=>{
   if(wheeling&&e.pointerId===wheeling.id){
     const r=(window.devicePixelRatio||1)/S,dx=c.x*r-OX-wheeling.x,dy=c.y*r-OY-wheeling.y;
     if(!wheeling.used&&mode==="play"&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){ // era um swipe que começou em cima do slider
-      const half=1;porToque=true;touches.set(e.pointerId,{half,who:dono(half),ax:c.x-dx/r,ay:c.y-dy/r,x:c.x,y:c.y,dir:null,used:false,at:performance.now(),n:0,falou:0});wheeling=null;
-    }else{if(Math.abs(dy)>3)wheeling.used=true;if(wheeling.used)setContrast(wheeling.from-75*dy/WHEEL.len);return}
+      const half=wheeling.x<WIDTH/2?0:1;porToque=true;touches.set(e.pointerId,{half,who:dono(half),ax:c.x-dx/r,ay:c.y-dy/r,x:c.x,y:c.y,dir:null,used:false,at:performance.now(),n:0,falou:0});wheeling=null;
+    }else{if(Math.abs(dy)>3)wheeling.used=true;if(wheeling.used)setContrast(wheeling.from-75*dy/bezel.roda.curso);return}
   }
   if(held&&held.id===e.pointerId){
     const r=(window.devicePixelRatio||1)/S;held.x=Math.round(c.x*r-OX);held.y=Math.round(c.y*r-OY);dirty=true;
@@ -930,6 +871,7 @@ const lift=e=>{
   const now=when(e);if(t.used||t.n||e.type!=="pointerup"||now-t.at>=TOQUE)return;
   const o=apoio(t);if(o)conta(o,now);else if(play==="solo"&&!separado())swap();
 };
+for(const n of ["pointerup","pointercancel"])addEventListener(n,e=>APARELHO.solta(e.pointerId,performance.now()),true);addEventListener("blur",()=>APARELHO.solta(undefined,performance.now()));
 board.addEventListener("pointerup",lift);board.addEventListener("pointercancel",lift);
 board.addEventListener("contextmenu",e=>e.preventDefault());
 
@@ -946,10 +888,11 @@ function boot(){
     // A primeira medida vale na hora; enquanto a tela ainda está mudando de tamanho (barra do navegador, janela), espera ela parar.
     if(!rawW)mede();else{clearTimeout(espera);espera=setTimeout(mede,120)}
   }).observe(root,"devicePixelContentBoxSize" in ResizeObserverEntry.prototype?{box:"device-pixel-content-box"}:{});
-  Promise.all(Object.entries(ASSETS).map(([name,src])=>new Promise((ok,no)=>{const im=sprites[name]=new Image();im.onload=ok;im.onerror=()=>no(new Error(name));im.src=src}))).then(()=>{
+  const pecas=Object.entries(APARELHO.DADOS.img).map(([n,src])=>new Promise(ok=>{const im=new Image();im.onload=()=>{APARELHO.IMG[n]=im;ok()};im.onerror=ok;im.src=src}));
+  Promise.all(Object.entries(ASSETS).map(([name,src])=>new Promise((ok,no)=>{const im=sprites[name]=new Image();im.onload=ok;im.onerror=()=>no(new Error(name));im.src=src})).concat(pecas)).then(()=>{
     const tint=color=>{const s=sprites["spritefont.png"],c=document.createElement("canvas");c.width=s.naturalWidth;c.height=s.naturalHeight;const g=c.getContext("2d");g.drawImage(s,0,0);g.globalCompositeOperation="source-in";g.fillStyle=color;g.fillRect(0,0,c.width,c.height);return c};
-    darkFont=tint(DARK);lightFont=tint(LIGHT);makeArt();ready=true;dirty=true;requestAnimationFrame(tick);
+    darkFont=tint(DARK);lightFont=tint(LIGHT);makeArt();ready=true;dirty=true;layoutHud();requestAnimationFrame(tick);
     if(window.App&&App.pronto)requestAnimationFrame(()=>requestAnimationFrame(()=>App.pronto())); // já desenhou sem erro: o app pode confiar nesta versão
   }).catch(console.error);
 }
-window.jogo={get sala(){return {gente:gente(),amigos:deVerdade().map(f=>({n:f.n,p:onde(f)})),pendentes:amigos.length-deVerdade().length,itens:menuItems(),me,chosen,porta:door}},get tela(){return editor.tela.estado},get mode(){return mode},get state(){return game&&copy(game.state)},get cur(){return cur},get play(){return play},get active(){return active},get scale(){return {S,VW,VH,OX,OY,CT,CB}},get map(){return Object.assign({},map,{list:mapList()})},get progress(){return progress},activate,mapSelect,act,get turn(){return turn},get bezel(){return bezel&&Object.assign({id:modelo().id},bezel)},get wheel(){return {x:wheelX(),y:wheelY(),w:WHEEL.w,h:WHEEL.h}},encodeLevel,decodeLevel,qrMatrix,shareLevel,scanLevel,receiveLevel,collect,get sheet(){return !!sheet},get suggestions(){return suggestions},get bubbles(){return bubbles},get tray(){return Object.assign({open:!!tray.open},trayPos())},get settings(){return settings},openLevel,Puzzle,cleanLevel,get hud(){return hud},get host(){return net.host},get p2p(){return net.p2p},get project(){return project},net};
+window.jogo={get sala(){return {gente:gente(),amigos:deVerdade().map(f=>({n:f.n,p:onde(f)})),pendentes:amigos.length-deVerdade().length,itens:menuItems(),me,chosen,porta:door}},get tela(){return editor.tela.estado},get mode(){return mode},get state(){return game&&copy(game.state)},get cur(){return cur},get play(){return play},get active(){return active},get scale(){return {S,VW,VH,OX,OY,CT:0,CB:0}},get map(){return Object.assign({},map,{list:mapList()})},get progress(){return progress},activate,mapSelect,act,get turn(){return turn},get bezel(){return bezel},get recuo(){return recuo},get wheel(){return bezel.roda},encodeLevel,decodeLevel,qrMatrix,shareLevel,scanLevel,receiveLevel,collect,get sheet(){return !!sheet},get suggestions(){return suggestions},get bubbles(){return bubbles},get tray(){return Object.assign({open:!!tray.open},trayPos())},get settings(){return settings},openLevel,Puzzle,cleanLevel,get hud(){return hud},get host(){return net.host},get p2p(){return net.p2p},get project(){return project},net};

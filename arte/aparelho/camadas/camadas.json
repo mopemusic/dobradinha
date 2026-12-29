@@ -1,0 +1,168 @@
+{
+ "px_por_dp": 6,
+ "telinha_dp": [
+  176.67,
+  46.67,
+  426.67,
+  266.67
+ ],
+ "camadas": [
+  {
+   "arquivo": "titulo-jogo.png",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -113.5,
+   "y_dp_da_ancora": -7.33,
+   "largura_dp": 226.33,
+   "altura_dp": 45.83
+  },
+  {
+   "arquivo": "titulo-jogo-apoio.png",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -122,
+   "y_dp_da_ancora": -10.5,
+   "largura_dp": 235.67,
+   "altura_dp": 13.5
+  },
+  {
+   "arquivo": "nori-jogo.png",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -161,
+   "y_dp_da_ancora": -109.67,
+   "largura_dp": 178,
+   "altura_dp": 149.33
+  },
+  {
+   "arquivo": "nori-jogo-apoio.png",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -3,
+   "y_dp_da_ancora": -31.33,
+   "largura_dp": 24.17,
+   "altura_dp": 29
+  },
+  {
+   "arquivo": "caju-jogo.png",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -15.17,
+   "y_dp_da_ancora": -106.83,
+   "largura_dp": 168.67,
+   "altura_dp": 132.17
+  },
+  {
+   "arquivo": "caju-jogo-apoio.png",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -19.17,
+   "y_dp_da_ancora": -35,
+   "largura_dp": 22.17,
+   "altura_dp": 35
+  },
+  {
+   "arquivo": "marca.png",
+   "tipo": "marca",
+   "x_dp_da_ancora": -89.5,
+   "y_dp_da_ancora": -16.34,
+   "largura_dp": 59.67,
+   "altura_dp": 8.83,
+   "ancora_no_aparelho": [
+    "direita",
+    "baixo"
+   ],
+   "opacidade": 0.8
+  },
+  {
+   "arquivo": "titulo-editor.png",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -95.33,
+   "y_dp_da_ancora": -7.67,
+   "largura_dp": 190.17,
+   "altura_dp": 38.5
+  },
+  {
+   "arquivo": "titulo-editor-apoio.png",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -103.67,
+   "y_dp_da_ancora": -10.67,
+   "largura_dp": 200.67,
+   "altura_dp": 13.67
+  },
+  {
+   "arquivo": "nori-editor.png",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": 2.17,
+   "y_dp_da_ancora": -9.17,
+   "largura_dp": 86.83,
+   "altura_dp": 55.83
+  },
+  {
+   "arquivo": "nori-editor-apoio.png",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": 59.33,
+   "y_dp_da_ancora": -11.83,
+   "largura_dp": 38.33,
+   "altura_dp": 14.83
+  },
+  {
+   "arquivo": "caju-editor.png",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -89,
+   "y_dp_da_ancora": -9.33,
+   "largura_dp": 85.17,
+   "altura_dp": 56
+  },
+  {
+   "arquivo": "caju-editor-apoio.png",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -97.67,
+   "y_dp_da_ancora": -11.67,
+   "largura_dp": 38.33,
+   "altura_dp": 14.67
+  }
+ ]
+}
