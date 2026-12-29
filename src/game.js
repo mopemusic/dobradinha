@@ -416,7 +416,7 @@ function win(){
   go("map");
 }
 function attempt(i,now,fromFrame){
-  if(mode!=="play"||finishing||!game||game.state.escaped[i]||(play==="online"&&net.stale))return;
+  if(mode!=="play"||finishing||!game||game.state.escaped[i]||(play==="online"&&net.waiting))return;
   if(now<levelStarted+FADE_MS||now+1e-6<nextMoveAt[i])return;
   const fresh=pending[i],d=fresh||heldDir(i);if(!d)return;
   pending[i]=null;lastMover=i;
@@ -428,7 +428,7 @@ function attempt(i,now,fromFrame){
   nextMoveAt[i]=end||-Infinity;
 }
 function runRiver(now){
-  if(!game||finishing||guest()||!game.river.size||now<nextFlow||now<levelStarted+FADE_MS||(mode!=="play"&&(play!=="online"||!["pause","options"].includes(mode))))return;
+  if(!game||finishing||guest()||(play==="online"&&net.waiting)||!game.river.size||now<nextFlow||now<levelStarted+FADE_MS||(mode!=="play"&&(play!=="online"||!["pause","options"].includes(mode))))return;
   nextFlow=now+FLOW_MS;if(game.flowing)act({k:"t"},now);
 }
 function heldDir(i){
@@ -459,14 +459,6 @@ const emoteWho=()=>play==="online"?me:play==="solo"?active:lastMover;
 
 // ===== ONLINE =====
 let door=1,sou=0,hostMap={tab:"levels",sel:0,nodes:[]},suggestions=[];
-function connect(){
-  me=sou;play="online";suggestions=[];hostMap={tab:"levels",sel:0,nodes:[]};map.sent="";go("wait");
-  net.start(sou,door,{
-    pair(host){clearInput();map.tab=host?"levels":"host";map.sel=0;selectNewest();mode="";go("map");sound("pair");toast(sou?"NORI CHEGOU!":"CAJU CHEGOU!",host?"VOCE HOSPEDA":"VOCE E VISITA")},
-    message:onMessage,
-    end(why){if(why==="desistiu"){go("wait");return}play="solo";clearTimeout(nextTimer);clearInput();sound("lost");go("lost")}
-  });
-}
 function hangUp(){net.stop();play="solo"}
 // Fase que eu também tenho no meu jogo: vencer como visita vale para o meu progresso.
 function creditGuest(){
@@ -570,7 +562,7 @@ function drawMap(now){
   drawWorld(ctx,l,page,sel.id,now,true);
   const [a,b]=pageSides(l,page);for(const [on,t,X] of [[isFinite(a),"<",0],[isFinite(b),">",304]])if(on){ctx.fillStyle=DARK;ctx.fillRect(X,90,16,20);font(t,X+8,92)}
   font(sel.name.slice(0,17),160,143,"dark");
-  [[0,sel.pos[1]-9],[1,sel.pos[1]+9]].forEach(([i,x])=>drawBubble(i,x,sel.pos[2]-35,now));
+  [[0,sel.pos[1]-9],[1,sel.pos[1]+9]].forEach(([i,x])=>{drawBubble(i,x,sel.pos[2]-35,now);if(play==="online"&&net.away&&i!==me)zzz(x+5,sel.pos[2]-37,now)});
 }
 
 // ===== MENUS =====
@@ -580,23 +572,22 @@ const SCREENS={
   mode:()=>[L("COMO JOGAR?",160,32),L("SINGLE PLAYER",160,72,"solo"),L("MULTI LOCAL",160,104,"local"),L("MULTI ONLINE",160,136,"online")],
   options:()=>[L("OPCOES - V"+VERSAO,160,18),L("CONTROLE TOUCH:",160,40),L(settings.ctl==="swipe"?"[SWIPE]":"SWIPE",160,58,"swipe"),L(settings.ctl==="joy"?"[JOYSTICK]":"JOYSTICK",160,76,"joy"),L(settings.sound?"SOM: LIGADO":"SOM: DESLIGADO",160,96,"sound"),L("APARELHO: "+(modelo()?modelo().nome:"SEM"),160,114,"bezel"),L("TELA: "+(ROTNAME[settings.rot]||"AUTO"),160,132,"rot"),L("VOLTAR",160,160,"back")],
   gender:()=>[L("QUEM E VOCE?",160,32),L("CAJU",88,112,"girl",[24,56,128,96]),L("NORI",232,112,"boy",[168,56,128,96])],
-  door:()=>[L("ESCOLHA A PORTA",160,28),...[1,2,3,4,5].map(n=>L(""+n,16+n*48,56,"door"+n,[n*48-8,48,48,72])),L("SEU PAR ENTRA NA",160,136),L("MESMA PORTA",160,156)],
-  wait:()=>[L("PORTA "+door,160,32),L(net.online?"ESPERANDO":"CONECTANDO",160,64),L(net.online?(sou?"O NORI...":"A CAJU..."):(net.on&&net.waited()>8000?"SEM INTERNET?":"..."),160,84),L("CANCELAR",160,152,"back")],
-  lost:()=>[L("SEU PAR SAIU",160,56),L("PORTAS",160,104,"online"),L("INICIO",160,136,"title")],
   map:()=>[Object.assign(L(guest()?(map.tab==="host"?"":"SUGERIR"):"JOGAR",160,164,"play"),{hit:[80,136,160,48]})]
 };
 let chosen=0,optionsFrom="start";
 const screen=()=>SCREENS[mode]?{walls:FRAME,decor:[],labels:SCREENS[mode]()}:project.screens[mode];
 const menuItems=()=>{const s=screen();return s?s.labels.filter(l=>l.action!=="none"&&l.text).sort((a,b)=>a.y-b.y||a.x-b.x):[]};
 function go(m){
+  if(net.on&&["start","mode"].includes(m))net.stop();
   clearInput();held=null;if(m==="editor"){mode=m;tray.open=false;bgKey="";root.hidden=!TELA;$("editor").hidden=TELA;editor.open();if(TELA&&!settings.criar){settings.criar=true;store.set("opcoes",settings);toast("ESCOLHA UMA PECA","E TOQUE NA FASE")}return}
-  const entering=m==="map"&&mode!=="map";mode=m;chosen=0;bgKey="";dirty=true;tray.open=false;if(m==="end"&&!test)sound("end");root.hidden=false;$("editor").hidden=true;
+  const entering=m==="map"&&mode!=="map",da=mode;mode=m;chosen=0;bgKey="";dirty=true;tray.open=false;if(m==="end"&&!test)sound("end");root.hidden=false;$("editor").hidden=true;
   if(m==="map"){if(!tabs().includes(map.tab))map.tab=tabs()[0];if(entering)shareMap(true);else shareMap()}
-  if(m==="door")chosen=door-1;
+  if(m==="door"){mexeu=false;const p=da==="gender"&&deVerdade().map(onde).find(p=>p&&p.d&&p.s!=="p");chosen=(p?p.d:door)-1}if(m==="gender")chosen=sou?0:1;
 }
 function activate(a){
   if(test&&test.screen){leaveTest("Botão: "+a);return}
   if(!["play","back","restart"].includes(a))sound("ok");
+  if(acaoSala(a))return;
   if(a==="sound"){settings.sound=!settings.sound;store.set("opcoes",settings);wakeAudio();setTimeout(()=>sound("ok"),60);dirty=true}
   if(a==="rot"){settings.rot=ROTS[(ROTS.indexOf(settings.rot)+1)%ROTS.length];store.set("opcoes",settings);lockScreen();refit()}
   if(a==="bezel")nextBezel();
@@ -605,15 +596,15 @@ function activate(a){
   if(a==="options"){optionsFrom=mode;go("options")}
   if(a==="swipe"||a==="joy"){settings.ctl=a;store.set("opcoes",settings);dirty=true}
   if(a==="solo"||a==="local"){play=a;map.tab="levels";selectNewest();go("map")}
-  if(a==="online"){hangUp();go("gender")}
-  if(a==="girl"||a==="boy"){sou=a==="girl"?1:0;go("door")}
-  if(a.startsWith("door")){door=+a[4];connect()}
+  if(a==="online"){hangUp();abreOnline()}
+  if(a==="girl"||a==="boy"){net.sou=sou=settings.sou=a==="girl"?1:0;store.set("opcoes",settings);go("door")}
+  if(a.startsWith("door")){door=+a[4];settings.porta=door;store.set("opcoes",settings);entra()}
   if(a==="play")mapPlay();
   if(a==="back")back();
   if(a==="resume"&&game){mode="play";bgKey="";clearInput();dirty=true}
   if(a==="restart"){mode="play";bgKey="";act({k:"r"})}
   if(a==="map"){if(test)leaveTest("");else if(guest())toast("O HOST ESCOLHE");else go("map")}
-  if(a==="title"){if(test){leaveTest("");return}if(mode==="end"&&play==="online"){net.host?go("map"):toast("ESPERE O HOST");return}clearTimeout(nextTimer);hangUp();go("start")}
+  if(a==="title"){if(test){leaveTest("");return}if(mode==="end"&&play==="online"){net.host?go("map"):toast("ESPERE O HOST");return}clearTimeout(nextTimer);if(saiDaPartida())return;hangUp();go("start")}
 }
 // Devolve false só quando não há para onde voltar (o app Android então fecha).
 function back(){
@@ -625,11 +616,10 @@ function back(){
   if(mode==="play"){if(!finishing)go("pause")}
   else if(mode==="pause")activate("resume");
   else if(mode==="options")go(optionsFrom);
-  else if(mode==="door")go("gender");
-  else if(mode==="wait"){hangUp();go("door")}
-  else if(mode==="map"){if(play==="online"){hangUp();go("gender")}else go("mode")}
-  else if(mode==="gender"||mode==="lost")go("mode");
-  else {hangUp();go("start")}
+  else if(voltaSala()){}
+  else if(mode==="map"){if(!saiDaPartida())go("mode")}
+  else if(mode==="gender")go("mode");
+  else if(!saiDaPartida()){hangUp();go("start")}
   return true;
 }
 window.onAppBack=back;
@@ -649,12 +639,11 @@ function drawMenu(now){
   for(const d of s.decor)image(d.sprite,d.x*16,d.y*16);
   if(mode==="map")drawMap(now);
   if(mode==="gender"){image("p2-animation 1-000.png",80,80-(chosen===0?Math.floor(now/300)%2:0));image("p1-animation 1-000.png",224,80-(chosen===1?Math.floor(now/300)%2:0))}
-  if(mode==="door")for(let n=1;n<=5;n++){image(n-1===chosen?"porta-open-004.png":"porta-animation 1-000.png",8+n*48,80);if(n-1===chosen)image(sou?"p2-animation 1-000.png":"p1-animation 1-000.png",8+n*48,98-Math.floor(now/300)%2)}
-  if(mode==="wait"){const t=now/20%352;image("porta-open-004.png",152,112);image(sou?"p2-animation 1-000.png":"p1-animation 1-000.png",152+(Math.abs(t-176)-88),t%16<8?127:128)}
+  desenhaSala(now);
   for(const l of s.labels){
     if(!l.text)continue;
     font(l.text,l.x+l.text.length*8,l.y,l.ink||"dark");
-    if(l===opts[chosen]||(opts[chosen]&&l.action===opts[chosen].action&&l.action!=="none"&&mode!=="gender"&&mode!=="door"&&SCREENS[mode])){
+    if(l===opts[chosen]||(opts[chosen]&&l.action===opts[chosen].action&&l.action!=="none"&&mode!=="gender"&&!(mode==="door"&&chosen<5)&&SCREENS[mode])){
       if(l.x>=16)font(">",l.x-8,l.y,l.ink||"dark");
       else{ctx.fillStyle=l.ink==="light"?LIGHT:DARK;ctx.fillRect(l.x,l.y+15,l.text.length*16,1)}
     }
@@ -708,6 +697,7 @@ function drawPlay(now){
     ctx.fillStyle=DARK;const w=Math.min(20,def.name.length)*16;ctx.fillRect(160-w/2,16,w,CT+sobe-1);font(def.name,WIDTH/2,sobe+(CT?CT-1:0));
   }
   heads.forEach(([x,y],i)=>drawBubble(i,x,y,now));
+  if(play==="online"&&net.away&&!st.escaped[1-me])zzz(heads[1-me][0]+5,heads[1-me][1]-2,now);
   const fade=1-(now-levelStarted)/FADE_MS;
   if(fade>0){ctx.fillStyle="rgba(5,27,44,"+fade+")";ctx.fillRect(0,0,WIDTH,HEIGHT)}
   ctx.restore();
@@ -784,7 +774,7 @@ function drawJoystick(t){
 }
 function render(now){
   if((mode==="editor"&&!TELA)||!ready)return;
-  const lines=play==="online"&&net.stale?["RECONECTANDO..."]:now<toastEnd?toastText:null;
+  const espera=play==="online"&&net.waiting&&(mode==="play"||mode==="map"),lines=espera?[net.away&&parceiro?parceiro.n+" JA VOLTA":"RECONECTANDO..."]:now<toastEnd?toastText:null;
   const solto=(!!lines&&lines.some(l=>l.length>18))||tray.open||!!wheeling||(settings.ctl==="joy"&&touches.size>0),chave=[mode==="play",mode==="editor"&&editor.tela.versao,settings.bezel,settings.contrast,emoteAt(0),mode==="play"?"":play].join();
   inteiro=solto||fora||pintado!==chave;fora=solto;pintado=chave;ctx.save();
   if(mode==="play")drawPlay(now);else if(mode==="editor")editor.tela.desenha();else drawMenu(now);
@@ -792,7 +782,7 @@ function render(now){
   if(tray.open)drawTray();
   if(mode!=="editor"||(bezel&&bezel.roda))drawWheel();
   if(lines){
-    const w=Math.max(...lines.map(l=>l.length))*16+16,h=lines.length*18+8,x=160-w/2,y=mode==="play"?HEIGHT-h-12:80-h/2;
+    const w=Math.max(...lines.map(l=>l.length))*16+16,h=lines.length*18+8,x=160-w/2,y=mode==="play"?HEIGHT-h-12:espera?42:80-h/2;
     ctx.fillStyle=LIGHT;ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=DARK;ctx.fillRect(x,y,w,h);lines.forEach((l,i)=>font(l,160,y+5+i*18));
   }
   const ap=modelo(),real=ap&&ap.fisico; // no aparelho realista o contraste mexe só na tela, e a borda faz sombra nela
@@ -807,7 +797,7 @@ function tick(now){
   if(mode==="play"){attempt(0,now,true);attempt(1,now,true)}
   runRiver(now);
   // Parado, redesenha só 10x por segundo; em movimento, na taxa máxima da tela.
-  const beat=Math.floor(now/100),live=mode==="wait"||(mode==="play"&&(moving()||wheeling||now-levelStarted<FADE_MS+50));
+  const beat=Math.floor(now/100),live=mode==="sala"||mode==="chama"||(mode==="play"&&(moving()||wheeling||now-levelStarted<FADE_MS+50));
   if(dirty||live||beat!==lastBeat){dirty=false;lastBeat=beat;render(now)}
 }
 
@@ -835,7 +825,7 @@ addEventListener("keydown",e=>{
   if(mode==="map"&&!dir&&(c==="KeyC"||c==="KeyL")){const b=mapButtons().find(b=>b.art===(c==="KeyC"?"share":"scan"));if(b)b.f();return}
   if(mode==="map"&&dir){mapMove(dir[1],dir[2]);return}
   const o=menuItems();dirty=true;
-  if(dir&&o.length)sound("move");
+  if(dir&&o.length)sound("move");if(dir)mexeu=true;
   if(dir&&o.length)chosen=(chosen+o.length+(dir[1]+dir[2]))%o.length;
   if((c==="Enter"||c==="Space")&&o[chosen])activate(o[chosen].action);
 });
@@ -962,4 +952,4 @@ function boot(){
     if(window.App&&App.pronto)requestAnimationFrame(()=>requestAnimationFrame(()=>App.pronto())); // já desenhou sem erro: o app pode confiar nesta versão
   }).catch(console.error);
 }
-window.jogo={get tela(){return editor.tela.estado},get mode(){return mode},get state(){return game&&copy(game.state)},get cur(){return cur},get play(){return play},get active(){return active},get scale(){return {S,VW,VH,OX,OY,CT,CB}},get map(){return Object.assign({},map,{list:mapList()})},get progress(){return progress},activate,mapSelect,act,get turn(){return turn},get bezel(){return bezel&&Object.assign({id:modelo().id},bezel)},get wheel(){return {x:wheelX(),y:wheelY(),w:WHEEL.w,h:WHEEL.h}},encodeLevel,decodeLevel,qrMatrix,shareLevel,scanLevel,receiveLevel,collect,get sheet(){return !!sheet},get suggestions(){return suggestions},get bubbles(){return bubbles},get tray(){return Object.assign({open:!!tray.open},trayPos())},get settings(){return settings},openLevel,Puzzle,cleanLevel,get hud(){return hud},get host(){return net.host},get p2p(){return net.p2p},get project(){return project},net};
+window.jogo={get sala(){return {gente:gente(),amigos:deVerdade().map(f=>({n:f.n,p:onde(f)})),pendentes:amigos.length-deVerdade().length,itens:menuItems(),me,chosen,porta:door}},get tela(){return editor.tela.estado},get mode(){return mode},get state(){return game&&copy(game.state)},get cur(){return cur},get play(){return play},get active(){return active},get scale(){return {S,VW,VH,OX,OY,CT,CB}},get map(){return Object.assign({},map,{list:mapList()})},get progress(){return progress},activate,mapSelect,act,get turn(){return turn},get bezel(){return bezel&&Object.assign({id:modelo().id},bezel)},get wheel(){return {x:wheelX(),y:wheelY(),w:WHEEL.w,h:WHEEL.h}},encodeLevel,decodeLevel,qrMatrix,shareLevel,scanLevel,receiveLevel,collect,get sheet(){return !!sheet},get suggestions(){return suggestions},get bubbles(){return bubbles},get tray(){return Object.assign({open:!!tray.open},trayPos())},get settings(){return settings},openLevel,Puzzle,cleanLevel,get hud(){return hud},get host(){return net.host},get p2p(){return net.p2p},get project(){return project},net};

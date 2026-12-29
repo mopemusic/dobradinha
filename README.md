@@ -70,11 +70,16 @@ O leitor aceita câmera, imagem ou código colado. No HTML aberto como arquivo, 
 Os dois aparelhos se encontram por brokers MQTT públicos (lista `BROKERS` em `src/net.js`; basta um funcionar).
 Depois o jogo tenta conexão direta WebRTC e, se a rede não deixar, continua pelo próprio broker.
 As 5 portas são as mesmas para todo mundo que tem o jogo. Os dois precisam estar na mesma versão do jogo.
+- **Sala:** quem entra numa porta vê quem está lá. Toque num nome para chamar; a pessoa aceita ou não. Se os dois forem o mesmo personagem, quem chamou troca.
+- **Amigos:** no fim da partida dá para dar um coração. A amizade só nasce quando os dois dão; se só um der, o outro não fica sabendo. Um coração ao lado da porta mostra onde está um amigo (só o contorno: ele está jogando).
+- As amizades ficam guardadas só no aparelho e somem se o jogo for apagado. Cada uma usa um canal com nome secreto, combinado entre os dois jogos.
+- **Sair do app no meio:** o boneco dorme (zzz) e a partida espera até 5 minutos. Se ela acabar nesse tempo, quem volta vai direto para a tela de fim.
+- Os brokers são públicos: apelido e porta passam por eles sem criptografia.
 
 ## Arquivos
 - `index.html`: jogo + editor em um arquivo só, gerado por `node build.js`. Também abre direto do disco.
 - `src/`: código separado.
-  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `bezel*.js` aparelhos · `sound.js` sons · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` regras do editor e página do computador · `editor-tela.js` editor na telinha (toque)
+  `net.js` rede · `art.js` sprites novos · `world.js` mapa de fases · `game.js` jogo · `bezel*.js` aparelhos · `sound.js` sons · `sala.js` sala, convite e amigos · `share.js` compartilhar, QR e coleção · `jsqr.min.js` leitor de QR (jsQR, Apache 2.0) · `editor.js` regras do editor e página do computador · `editor-tela.js` editor na telinha (toque)
 - `android/`: projeto do APK. `ANDROID_JAR=... android/build.sh` gera o APK assinado.
 - `versao.json`: número e nome da versão. `versao.txt`: a versão publicada, com a assinatura.
 
