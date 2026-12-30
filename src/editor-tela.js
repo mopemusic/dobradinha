@@ -146,7 +146,7 @@ function corpo(base){
   const t=teclas.find(t=>t.on),k=t?t.k:null;
   if(memo.acesa!==k){
     if(memo.acesa){const [x,y,l]=A.teclas[memo.acesa],m=Math.ceil(30*A.u),X=Math.max(0,x-m),Y=Math.max(0,y-m),W=Math.min(A.W,x+l+m)-X,H=Math.min(A.H,y+l+m)-Y;g.drawImage(b,X,Y,W,H,X,Y,W,H)}
-    if(t)APARELHO.tecla(g,k,t.arte,true);memo.acesa=k;
+    if(t){const l=APARELHO.luzDaTecla(k,t.arte);g.globalCompositeOperation="lighter";g.drawImage(l.canvas,l.x,l.y);g.globalCompositeOperation="source-over"}memo.acesa=k;
   }
   const {x,y,w,h}=A.visor;g.imageSmoothingEnabled=false;g.drawImage(visor(),x,y,w,h);g.imageSmoothingEnabled=true;if(!A.sombrinha)A.sombrinha=APARELHO.sombra(108,72,1.3,.5);g.drawImage(A.sombrinha,x,y,w,h);
   memo.vt=vt;return memo;
@@ -208,7 +208,7 @@ function desce(x,y,id){
   }
   const h=hud.filter(h=>inBox(x,y,[h.x-h.pad,h.y-h.pad,h.w+2*h.pad,h.h+2*h.pad])).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
   if(h){if(h.a==="emote")menu();else if(h.a==="pause")testa();else{const u=h.a==="undo";sound((u?undo:redo).length?"undo":"bump");history(u?"undo":"redo")}return false}
-  const t=teclas.concat(casas).find(t=>dentro(x,y,t));if(t){if(!t.off){if(t.visor)isMap()?sound("ok"):soa();t.f()}return false}
+  const t=teclas.concat(casas).find(t=>dentro(x,y,t));if(t){if(!t.off){if(t.visor)isMap()?sound("ok"):soa();else APARELHO.acende("t"+t.k,id,performance.now());t.f()}return false}
   if(!inBox(x,y,[-3,-5,326,211]))return false;
   if(isMap()){
     if(y>=16&&y<44){const L=["custom","levels","friends"],n=(L.indexOf(scene.list)+(x<160?2:1))%3;soa();openMap(L[n]);return false}

@@ -223,7 +223,7 @@ function recuosDe(def,tudo){ // tudo: vale qualquer chão (editor); senão, só 
 function casco(){
   const ed=mode==="editor",def=ed?editor.tela.fase:mode==="play"&&game?game.def:null,k=ed?editor.tela.versao:def;
   if(recuoDe!==k||k===null){recuoDe=k;recuo=def?recuosDe(def,ed):SEM_RECUO}
-  return APARELHO.corpo(ed,recuo);
+  return APARELHO.corpo(ed,recuo,claridade());
 }
 let bezel=null; // posição dos botões, da roda e da bandeja
 const sprites={};let darkFont,lightFont,ready=false;
@@ -249,9 +249,9 @@ function backdrop(key,walls){
     if(cena.width!==WIDTH*S)cena.width=WIDTH*S;if(cena.height!==HEIGHT*S)cena.height=HEIGHT*S; // já no tamanho final, com o reflexo do vidro: a cada quadro é só copiar
     const g=cena.getContext("2d",{alpha:false});g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;g.drawImage(bg,0,0);corpo.vidro(g);
   }
-  if(casca!==corpo){casca=corpo;if(!ed){clearTimeout(adianta);adianta=setTimeout(()=>{if(casca===corpo)APARELHO.preparaLuz(corpo.canvas)},250)}} // a luz já fica pronta antes do primeiro toque
+  if(casca!==corpo){casca=corpo;if(!ed){clearTimeout(adianta);adianta=setTimeout(()=>{if(casca===corpo&&corpo.A===APARELHO.A)APARELHO.preparaLuz(corpo)},250)}} // a luz já fica pronta antes do primeiro toque
   gira();
-  if(inteiro){ctx.drawImage(corpo.canvas,0,0,VW,VH);emPixels(()=>APARELHO.cilindroEm(ctx,giroDaRoda()))}
+  if(inteiro){ctx.drawImage(corpo.canvas,0,0,VW,VH);emPixels(()=>APARELHO.cilindroEm(ctx,giroDaRoda(),claridade()))}
   ctx.translate(OX,OY);
   if(!inteiro){ctx.beginPath();ctx.rect(0,0,WIDTH,HEIGHT);ctx.clip()}
   ctx.drawImage(cena,0,0,WIDTH,HEIGHT);
@@ -702,6 +702,11 @@ function veil(c){
   const a=.65*(100-c)/75,b=.24*(100-c)/75,A=1-(1-a)*(1-b),mix=(l,d)=>Math.round((l*a*(1-b)+d*b)/A);
   return "rgba("+mix(139,5)+","+mix(200,27)+","+mix(254,44)+","+A.toFixed(4)+")";
 }
+// Quanto a telinha ainda ilumina o corpo: a claridade real da cor clara depois do véu, em 24 passos para o corpo não ser refeito à toa.
+let claroDe=[-1,1];function claridade(){const c=settings.contrast;if(claroDe[0]!==c){const b=.24*(100-c)/75,l=q=>.2126*Math.pow(q[0]/255,2.2)+.7152*Math.pow(q[1]/255,2.2)+.0722*Math.pow(q[2]/255,2.2);claroDe=[c,Math.round(24*l([139*(1-b)+5*b,200*(1-b)+27*b,254*(1-b)+44*b])/l([139,200,254]))/24]}return claroDe[1]}
+// Lâmpadas do aparelho [você, a outra pessoa]: 0 apagada, 1 acesa, 2 piscando. A sua acende quando o jogo está mesmo conectado;
+// a da outra pessoa, quando a dupla se forma, e pisca enquanto a partida espera por ela (saiu do app ou a rede caiu).
+const sinal=()=>!net.on||mode==="editor"?[0,0]:net.paired?[1,net.waiting?2:1]:[net.online?1:0,0];
 let wheeling=null; // {id, y do dedo, contraste no início, já arrastou}
 const wheelTo=y=>setContrast(100-75*(y-bezel.roda.y-bezel.roda.topo)/bezel.roda.curso);
 
@@ -727,16 +732,16 @@ function render(now){
   if(settings.contrast<100){ctx.fillStyle=veil(settings.contrast);ctx.fillRect(0,0,WIDTH,HEIGHT)}
   for(const f of casca.sombra)ctx.drawImage(...f);
   ctx.restore();
-  if(APARELHO.acesos){ctx.save();gira();emPixels(()=>APARELHO.luz(ctx,casca.canvas,mode==="editor"?editor.tela.versao:0,giroDaRoda(),now,inteiro));ctx.restore()}
+  ctx.save();gira();emPixels(()=>APARELHO.luz(ctx,casca,mode==="editor",giroDaRoda(),claridade(),sinal(),now,inteiro));ctx.restore();
 }
 let lastBeat=-1,avisoVisto=0;
 function tick(now){
   requestAnimationFrame(tick);
-  if(mode==="editor"){if(TELA&&(dirty||wheeling||APARELHO.acesos||toastEnd>avisoVisto)){if(now>toastEnd)avisoVisto=toastEnd;dirty=false;render(now)}return}
+  if(mode==="editor"){if(TELA&&(dirty||wheeling||APARELHO.mexe||toastEnd>avisoVisto)){if(now>toastEnd)avisoVisto=toastEnd;dirty=false;render(now)}return}
   if(mode==="play"){attempt(0,now,true);attempt(1,now,true)}
   runRiver(now);
   // Parado, redesenha só 10x por segundo; em movimento, na taxa máxima da tela.
-  const beat=Math.floor(now/100),live=APARELHO.acesos>0||mode==="sala"||mode==="chama"||(mode==="play"&&(moving()||wheeling||now-levelStarted<FADE_MS+50));
+  const beat=Math.floor(now/100),live=APARELHO.mexe||mode==="sala"||mode==="chama"||(mode==="play"&&(moving()||wheeling||now-levelStarted<FADE_MS+50));
   if(dirty||live||beat!==lastBeat){dirty=false;lastBeat=beat;render(now)}
 }
 

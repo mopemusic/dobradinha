@@ -52,7 +52,9 @@ No single não há troca pelo toque: a metade esquerda da tela comanda Nori e a 
 No teclado, Espaço ou Tab trocam.
 
 ## Aparelho
-Um só, no jogo e no editor: alumínio escovado, com Nori e Caju. No corpo ficam desfazer, pausa, comunicação e a rodinha de contraste; reiniciar está no menu de pausa. Os botões acendem na hora do toque.
+Um só, no jogo e no editor: alumínio escovado no escuro, com Nori e Caju. A telinha é a parte mais clara e ilumina o metal em volta; a rodinha de contraste baixa as duas coisas juntas. No corpo ficam desfazer, pausa, comunicação e a rodinha; reiniciar está no menu de pausa. Os botões acendem na hora do toque.
+
+No alto, duas luzes mostram a conexão: a da esquerda é você (acende quando o jogo está conectado) e a da direita é a outra pessoa (acende quando a dupla se forma e pisca enquanto a partida espera por ela).
 
 A tela usa sempre um número inteiro de pixels, o maior que deixa a moldura aparecer em volta (4x em 2340×1080). Se a fase tem passagem, peça ou saída onde uma arte encosta na tela, a arte recua.
 

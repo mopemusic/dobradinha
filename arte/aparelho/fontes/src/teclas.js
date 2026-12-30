@@ -1,4 +1,5 @@
 // Teclado de peças: teclas baixas de contato, a mesma peça dos botões redondos em versão quadrada (aro polido, vão com isolante, placa escovada).
+const QS0=new URLSearchParams(location.search);
 const TC={lado:135,r:18,colar:3,aro:9,vao:12}; // px; 45 dp por tecla
 const sdR=(x,y,a,b,r)=>{const u=Math.abs(x)-a+r,v=Math.abs(y)-b+r;return r-Math.hypot(Math.max(u,0),Math.max(v,0))-Math.min(Math.max(u,v),0)}; // >0 dentro
 function tecla(im,X0,Y0,w,h,aceso){const K=3,B=5,NX=(w+2*B)*K,NY=(h+2*B)*K,H=new Float32Array(NX*NY),M=new Uint8Array(NX*NY),E=new Float32Array(NX*NY),F=aceso?1:0,r=rng(X0*3+Y0),D8=im.data;
@@ -32,7 +33,7 @@ function carimbo(g,l,cx,cy,luz){const n=20,o=Math.round(cx-n*EK/2),p=Math.round(
 
 // ---- o que há no editor. Medidas em dp
 const LT=45,XE=[21,70,119],XD=XE.map(x=>x+595),YT=[142,190,242,294];
-const TECLAS=[['nori',0,0],['caju',1,0],['caixa',2,0],['parede',0,1],['buraco',1,1],['rio',2,1],['botao',0,2],['placa',1,2],['chave',2,2],['saida',0,3],['portao',1,3],['tranca',2,3]].map(([n,c,l])=>({n,d:PX[n],x:XE[c],y:YT[l],on:n==='portao'}))
+const TECLAS=[['nori',0,0],['caju',1,0],['caixa',2,0],['parede',0,1],['buraco',1,1],['rio',2,1],['botao',0,2],['placa',1,2],['chave',2,2],['saida',0,3],['portao',1,3],['tranca',2,3]].map(([n,c,l])=>({n,d:PX[n],x:XE[c],y:YT[l]}))
  .concat([['MOVE',0],['APAGA',1],['FASES',2]].map(([n,c])=>({n,d:PX[n],x:XD[c],y:YT[0]})));
 // visor de ajustes: 108x72 pixels do jogo em 4x (144x96 dp), seis casas de toque
 const VI={x:1847,y:YT[1]*3+15,cw:[34,34,40],ch:36,w:432,h:288};
@@ -43,12 +44,15 @@ function visor(){const c=mk(108,72),g=c.getContext('2d'),E='#051b2c',C='#8bc8fe'
  des(PX.portao,80,5,1,E);txt('FECHA',88,25,E);
  des(PX.placa,72,46,1,E);des(['.#.','##.','.#.','.#.','###'],94,47,3,E);
  return c}
-function monteEditor(){for(const t of TECLAS){G.save();rr(G,t.x*3,t.y*3,LT*3,LT*3,TC.r);G.clip();G.drawImage(METALNU,0,0);G.restore()} // a faixinha passa por trás das teclas
- let im=G.getImageData(0,0,W,H);for(const t of TECLAS)tecla(im,t.x*3,t.y*3,LT*3,LT*3,t.on);for(const t of TECLAS)if(t.on)vazaTecla(im,t.x*3,t.y*3,LT*3,LT*3);G.putImageData(im,0,0);
- const c=mk(W,H),g=c.getContext('2d');for(const t of TECLAS)carimbo(g,t.d,t.x*3+67,t.y*3+67,t.on);
+const ESCOLHIDA=QS0.get('tecla')??'portao'; // ?tecla=nome ou ?tecla= para nenhuma
+function monteEditor(){const antes=G.getImageData(0,0,W,H),t=TECLAS.find(t=>t.n===ESCOLHIDA);let on;if(t){desenhaTeclas(t);on=G.getImageData(0,0,W,H);G.putImageData(antes,0,0)}
+ desenhaTeclas(null);if(t)emissao(t.x*3-70,t.y*3-70,LT*3+140,G.getImageData(0,0,W,H),on,.72)}
+function desenhaTeclas(sel){for(const t of TECLAS){G.save();rr(G,t.x*3,t.y*3,LT*3,LT*3,TC.r);G.clip();G.drawImage(METALNU,0,0);G.restore()} // a faixinha passa por trás das teclas
+ let im=G.getImageData(0,0,W,H);for(const t of TECLAS)tecla(im,t.x*3,t.y*3,LT*3,LT*3,t===sel);if(sel)vazaTecla(im,sel.x*3,sel.y*3,LT*3,LT*3);G.putImageData(im,0,0);
+ const c=mk(W,H),g=c.getContext('2d');for(const t of TECLAS)carimbo(g,t.d,t.x*3+67,t.y*3+67,t===sel);
  // setas impressas: o de cima abre o de baixo
  g.fillStyle=AZUL;for(const x of XE){const X=x*3+67,Y=(YT[2]+LT)*3+5;g.beginPath();g.moveTo(X-11,Y);g.lineTo(X+11,Y);g.lineTo(X,Y+13);g.closePath();g.fill()}
- desbota(c,g,(x,y)=>{const t=TECLAS.find(t=>t.on);return x>=t.x*3&&x<(t.x+LT)*3&&y>=t.y*3&&y<(t.y+LT)*3});G.drawImage(c,0,0);
- // visor afundado no mesmo chanfro da telinha
- const V=visor();chanfro(VI.x,VI.y,VI.w,VI.h,6);G.imageSmoothingEnabled=false;G.drawImage(V,VI.x,VI.y,VI.w,VI.h);G.imageSmoothingEnabled=true;window._visor=G.getImageData(VI.x,VI.y,VI.w,VI.h);
+ desbota(c,g,(x,y)=>sel&&x>=sel.x*3&&x<(sel.x+LT)*3&&y>=sel.y*3&&y<(sel.y+LT)*3);G.drawImage(c,0,0)}
+// visor afundado no mesmo chanfro da telinha: aceso, desenhado depois da iluminação do corpo
+function poeVisor(){const V=visor(),f=QS0.get('fundo');chanfro(VI.x,VI.y,VI.w,VI.h,6);chanfroLuz(VI.x,VI.y,VI.w,VI.h,6);G.imageSmoothingEnabled=false;G.drawImage(V,VI.x,VI.y,VI.w,VI.h);if(f){G.fillStyle=f;G.fillRect(VI.x,VI.y,VI.w,VI.h)}G.imageSmoothingEnabled=true;window._visor=G.getImageData(VI.x,VI.y,VI.w,VI.h);
  G.drawImage(sombra(VI.w,VI.h,.34),VI.x,VI.y);G.save();G.beginPath();G.rect(VI.x,VI.y,VI.w,VI.h);G.clip();G.globalAlpha=PROJ[2];G.fillStyle='#020a18';G.filter='blur(.8px)';G.beginPath();G.rect(VI.x-20,VI.y-20,VI.w+40,VI.h+40);G.rect(VI.x+5,VI.y+6,VI.w+40,VI.h+40);G.fill('evenodd');G.restore()}

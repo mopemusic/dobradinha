@@ -25,7 +25,8 @@ function imprime(art,x,y,w,h,relief=1,uv=false){const X=Math.floor(x)-6,Y=Math.f
  for(let j=2;j<HH-2;j++)for(let i=2;i<WW-2;i++){const k=j*WW+i;if(!al[k])continue;const px=X+i,py=Y+j,gr=(px>=0&&py>=0&&px<W&&py<H)?GR[py*W+px]:0,on=px>=SX-6&&px<SX+SW+6&&py>=SY-6&&py<SY+SH+6;
   const e=(al[k+2*WW+2]-al[k-2*WW-2])/255*relief; // luz do alto à esquerda
   const sheen=9*Math.exp(-(((px-py*.55)/W-.02)**2)/.02)+7*Math.exp(-(((px-py*.55)/W-.72)**2)/.006);
-  const v=(on&&!uv?0:gr*(uv?.8*Math.min(1,Math.max(0,SX-px,px-SX-SW,SY-py,py-SY-SH)/40):.55))+e*(uv?7:26)+sheen*.8;for(let q=0;q<3;q++)d[k*4+q]+=v}
+  const v=(on&&!uv?0:gr*(uv?(ILUMINADO?.5:.8)*Math.min(1,Math.max(0,SX-px,px-SX-SW,SY-py,py-SY-SH)/40):.55))+e*(uv?7:26)+sheen*.8;for(let q=0;q<3;q++)d[k*4+q]+=v}
+ if(ILUMINADO)ilumina(d,WW,HH,X,Y,true);
  g.putImageData(im,0,0);
  if(uv){G.drawImage(c,X,Y);return}
  G.save();G.shadowColor='rgba(20,24,30,.42)';G.shadowBlur=2.5*relief;G.shadowOffsetX=1.2*relief;G.shadowOffsetY=1.6*relief;G.drawImage(c,X,Y);G.restore()}
@@ -49,7 +50,7 @@ function roda(){const{x,y,w,h}=RODA,g=G,bx=8,by=7,K=4,N=30;
  z.fillStyle=lin(z,0,0,0,hh*K,[0,'rgba(0,0,0,.85)'],[.07,'rgba(0,0,0,.25)'],[.16,'rgba(0,0,0,0)'],[.9,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.6)']);z.fillRect(0,0,ww,hh*K);
  g.save();rr(g,x+bx,y+by,ww,hh,2.5);g.clip();g.imageSmoothingQuality='high';g.drawImage(c,x+bx,y+by,ww,hh);g.restore()}
 // pictogramas de serigrafia: selo de tinta azul-marinho com o desenho vazado, tinta rala que deixa ver o risco do metal
-const AZUL='#1d2f5e';
+const AZUL='#1c357c';
 const SELOY=OPCOES[OP].alt+3; // centro do botão até o topo do selo, em dp
 const SELO=36; // 12 dp, igual nos quatro
 function simbolos(){const c=mk(W,H),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';
@@ -64,10 +65,12 @@ function simbolos(){const c=mk(W,H),g=c.getContext('2d');g.lineCap='round';g.lin
  pe('fala',()=>{rr(g,-14,-13.5,28,21.5,6);g.fill();g.beginPath();g.moveTo(-7.5,7);g.lineTo(-7.5,14.5);g.lineTo(1.5,7);g.closePath();g.fill();
   g.globalCompositeOperation='source-over';g.fillStyle=g.strokeStyle=AZUL;for(const x of[-6.9,3.7]){rr(g,x,-9.4,3.2,5.4,1.6);g.fill()}g.lineWidth=2.7;g.beginPath();g.moveTo(-6.6,-.6);g.quadraticCurveTo(0,6.6,6.6,-.6);g.stroke()});
  }
+ // ondas de rádio, embaixo da janela do sinal
+ if(QS.get('selo')!=='0')at(W/2,(VIDROS[QS.get('vidro')||VI_PADRAO].h+3)*D,()=>{g.beginPath();g.arc(0,0,2.9,0,7);g.fill();g.lineWidth=2.7;for(const l of[0,Math.PI])for(const R of[7,12]){g.beginPath();g.arc(0,0,R,l-.82,l+.82);g.stroke()}});
  at(RODA.x+RODA.w/2,RODA.y+RODA.h+3*D,()=>{g.lineWidth=2.8;g.beginPath();g.arc(0,0,10.6,0,7);g.stroke();g.beginPath();g.arc(0,0,10.6,Math.PI/2,Math.PI*1.5);g.closePath();g.fill()});
  // tinta esvanecida por igual: mais rala na crista de cada risco, mais cheia no fundo
  desbota(c,g);G.drawImage(c,0,0)}
-function desbota(c,g,cheio=()=>false){const im=g.getImageData(0,0,W,H),d=im.data;for(let i=3,k=0;i<d.length;i+=4,k++)if(d[i]&&!cheio(k%W,k/W|0))d[i]*=Math.max(.5,Math.min(.92,.76-GR[k]*.026));g.putImageData(im,0,0)}
+function desbota(c,g,cheio=()=>false){const im=g.getImageData(0,0,W,H),d=im.data;for(let i=3,k=0;i<d.length;i+=4,k++)if(d[i]&&!cheio(k%W,k/W|0))d[i]*=Math.max(.62,Math.min(.96,.86-GR[k]*.024));g.putImageData(im,0,0)}
 // parafuso de cabeça escareada, fenda em cruz; desenhado 6x maior e reduzido
 function parafuso(cx,cy,ang){const r=12,K=6,T=36,c=mk(T*K,T*K),g=c.getContext('2d');g.scale(K,K);g.translate(T/2,T/2);const disco=(q,f)=>{g.beginPath();g.arc(0,0,q,0,7);g.fillStyle=f;g.fill()};
  // escareado no metal: escuro no alto à esquerda, fio de luz embaixo à direita
@@ -92,17 +95,14 @@ const X=x+w,Y=y+h,t=(p,c)=>{g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g
  t([[x-v,Y+v],[x,Y],[X,Y],[X+v,Y+v]],lin(g,0,Y,0,Y+v,[0,'#85878b'],[1,'#9a9ca0']));t([[X+v,y-v],[X+v,Y+v],[X,Y],[X,y]],lin(g,X,0,X+v,0,[0,'#66686d'],[1,'#7b7d82']));
 }
 function telinha(){const g=G,x=SX,y=SY,w=SW,h=SH;
- // luz da tela no metal em volta
- g.save();g.beginPath();g.rect(0,0,W,H);g.rect(x,y,w,h);g.clip('evenodd');g.globalCompositeOperation='soft-light';
- for(const[b,a]of[[26,.55],[70,.42]]){g.filter=`blur(${b}px)`;g.fillStyle=`rgba(96,176,255,${a})`;g.fillRect(x-14,y-10,w+28,h+20)}g.restore();
- chanfro(x,y,w,h,CH);
+ chanfro(x,y,w,h,CH);chanfroLuz(x,y,w,h,CH);
  g.imageSmoothingEnabled=false;g.drawImage(ARTE[0],x,y,w,h);g.imageSmoothingEnabled=true;
  window._raw=G.getImageData(x,y,w,h);
- // vidro: reflexo muito leve
- g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+ // vidro: reflexo muito leve; é a luz ambiente que reflete, então cai com ela
+ g.save();g.globalAlpha=LZ.amb;g.beginPath();g.rect(x,y,w,h);g.clip();
  g.fillStyle=lin(g,x,y,x+w*.62,y+h*.7,[0,'rgba(255,255,255,.075)'],[.55,'rgba(255,255,255,.012)'],[1,'rgba(255,255,255,0)']);g.beginPath();g.moveTo(x,y);g.lineTo(x+w*.60,y);g.lineTo(x+w*.30,y+h);g.lineTo(x,y+h);g.fill();
  g.fillStyle='rgba(255,255,255,.022)';g.beginPath();g.moveTo(x+w*.64,y);g.lineTo(x+w*.70,y);g.lineTo(x+w*.40,y+h);g.lineTo(x+w*.34,y+h);g.fill();
- g.drawImage(sombra(w,h,.42),x,y);g.restore()}
+ g.globalAlpha=1;g.drawImage(sombra(w,h,.42),x,y);g.restore()}
 // sombra que a borda faz na tela: só escurece, mais funda no alto, à esquerda e nos cantos (mesma conta da METAL)
 function sombra(w,h,f){const c=mk(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data,r=rng(11),e=Math.exp,ct=(u,v,k)=>{const q=Math.hypot(u,v);return q<56?k*f*e(-q/14)*(1-q/56):0};
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=(i+.5)/5,v=(j+.5)/5,a=w/5-u,b=h/5-v;let t=(1-.62*f*e(-u/4))*(1-.4*f*e(-a/2.2))*(1-.7*f*e(-v/5.2))*(1-.34*f*e(-b/2.2));
@@ -152,16 +152,17 @@ function artes(){const T=titulo();
  return[[...poe(T,T.meio,0,W/2,SY+SH-11,TKJ),2,9],[...poe(nori(),770,700,SX,1046,KN),1,12],[...poe(caju(),0,700,SX+SW,1012,KC),-1,12]]}
 const TKJ=.56,TKE=.47,OBX=680,KN=.60,KC=.565;
 async function monta(){
- const J=new Image;J.src=ED?CAP_editor:CAP_jogo;await J.decode();ARTE=[J];
- metal();
+ const J=new Image;J.src=ED?CAP_editor:CAP_jogo;await J.decode();ARTE=[J];const fu=QS.get('fundo');if(fu){const c=mk(320,200),z=c.getContext('2d');z.fillStyle=fu;z.fillRect(0,0,320,200);ARTE=[c]} // ?fundo=black ou white: para extrair a camada que fica sobre a telinha
+
+ metal();materia();
  [[PF,PF,.42],[W-PF,PF,1.18],[PF,H-PF,.86],[W-PF,H-PF,.12]].forEach(p=>parafuso(...p));
  METALNU=mk(W,H);METALNU.getContext('2d').drawImage(cv,0,0);faixa();
- for(const id in LUGAR)poeContato(id,id===ACESO&&NIV);roda();
- simbolos();if(ED)monteEditor();telinha();
+ for(const id in LUGAR)contatoLuz(id,id===ACESO&&NIV);roda();
+ simbolos();if(ED)monteEditor();iluminaCorpo();if(ED)poeVisor();telinha();
  const L=artes(),ap=L.filter(a=>a[2]).map(([c,p,l,m])=>apoio(c,p,l,m));projeta(ap);window._vidro=G.getImageData(SX,SY,SW,SH);ap.forEach(a=>G.drawImage(a,0,0));
  window._apoios=ap;L.forEach(([c,p])=>imprime(c,...p,1,true));
  const M=marca(),k=.3,mw=M.larg*k,m=M.compose({under:0,reg:[0,0]});G.globalAlpha=.8;imprime(m,W-MR*D-mw-20*k,H-MB*D-72*k-20*k,720*k,130*k,.3);G.globalAlpha=1;
- if(ACESO)acende(ACESO,NIV);
+ poeVidro();if(ACESO)acende(ACESO,NIV);
  document.title='pronto'}
-const CH=9,PF=42,MARCA=.3,MR=30,MB=8.5;
+const CH=9,PF=42;let MARCA=+(new URLSearchParams(location.search).get('marca')??.3);const MR=30,MB=8.5;
 monta();

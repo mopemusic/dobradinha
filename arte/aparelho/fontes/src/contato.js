@@ -40,23 +40,24 @@ function contato(base,bw,bh,ox,oy,id,aceso,zoom=1){
     const q=dg[k],fundo=.84+.16*n1(x*.09+40,y*.09+40),p=d>RP?.42:v0?1-suave(.16,.42,q):1-.45*suave(.6,1,q),n=d>RP?0:(v0?.30:.46)*F*p,v=p*fundo*(.35+.75*F);
     f*=1-.92*p;R+=(LUZTELA[0]*(1-n)+NUCLEO[0]*n)*v;Gc+=(LUZTELA[1]*(1-n)+NUCLEO[1]*n)*v;B+=(LUZTELA[2]*(1-n)+NUCLEO[2]*n)*v}}
   else{c=COLAR;f=.34*amb+1.0*(.25+.75*vis)*nd;if(aceso){const l=.10+.5*Math.max(0,-(nx*x+ny*y)/d);R+=LUZTELA[0]*l*.7*F;Gc+=LUZTELA[1]*l*.7*F;B+=LUZTELA[2]*l*.7*F}}
-  const tz=mt===1||mt===7?F:0; // sob a luz azul o metal perde o tom quente
+  const tz=0; // sob a luz azul o metal perde o tom quente
   ac[o]+=c[0]*f*(1-.30*tz)+R;ac[o+1]+=c[1]*f*(1-.08*tz)+Gc;ac[o+2]+=c[2]*f*(1+.42*tz)+B}
  const D8=base.data,X0=Math.round(ox)-P*zoom,Y0=Math.round(oy)-P*zoom,q=K*K;
  for(let j=1;j<M-1;j++)for(let i=1;i<M-1;i++){const X=X0+i,Y=Y0+j;if(X<0||Y<0||X>=bw||Y>=bh||Math.hypot((i+.5)/zoom-P,(j+.5)/zoom-P)>RF+3.2)continue;const o=(j*M+i)*4,k=(Y*bw+X)*4,ra=ac[o+3]/q,t=(r()-.5)*1.2;
   for(let c=0;c<3;c++)D8[k+c]=l2s(s2l(D8[k+c])*ra+ac[o+c]/q)+t}}
 const COLAR=cor(80,79,76),ISOLV=cor(150,34,26);
 // dois momentos: pulso (o instante do toque) e mantido (enquanto o dedo fica)
-const NIVEL={pulso:{f:1,perto:.55,longe:1.55,L:100,alc:340},mantido:{f:.55,perto:.30,longe:.42,L:66,alc:240}};
+const NIVEL={pulso:{f:1,perto:.75,longe:1.9,L:112,alc:390},mantido:{f:.55,perto:.30,longe:.50,L:74,alc:270}};
 // luz que vaza: rasante, sai do colar. Tinge o metal até a cor da telinha em vez de somar até o branco; cada risco mantém seu contraste
 function vaza(base,bw,bh,ox,oy,nivel,zoom=1,livre=()=>true){const D8=base.data,V=NIVEL[nivel],R=V.alc*zoom;let med=0,n=0;
  for(let a=0;a<360;a++)for(const d of[50,58,66]){const X=Math.round(ox+Math.cos(a)*d*zoom),Y=Math.round(oy+Math.sin(a)*d*zoom);if(X<0||Y<0||X>=bw||Y>=bh)continue;const k=(Y*bw+X)*4;med+=(s2l(D8[k])+s2l(D8[k+1])+s2l(D8[k+2]))/3;n++}med/=n;
  for(let Y=Math.max(0,Math.ceil(oy-R));Y<Math.min(bh,oy+R);Y++)for(let X=Math.max(0,Math.ceil(ox-R));X<Math.min(bw,ox+R);X++){const x=(X+.5-ox)/zoom,y=(Y+.5-oy)/zoom,d=Math.hypot(x,y);if(d>V.alc||!livre(X,Y))continue;
   const k=(Y*bw+X)*4;
-  if(d<=RF){const[e,l]=corteEm(x,y),b=l<0?0:V.f*(.05*Math.exp(-e/4)+.012);for(let c=0;c<3;c++)D8[k+c]=l2s(s2l(D8[k+c])+LUZTELA[c]*b);continue}
+  if(d<=RF){const[e,l]=corteEm(x,y),b=l<0?0:V.f*(.05*Math.exp(-e/4)+.012)*.7;for(let c=0;c<3;c++)D8[k+c]=l2s(s2l(D8[k+c])+LUZTELA[c]*b);continue}
   const s=d-RF,v=[s2l(D8[k]),s2l(D8[k+1]),s2l(D8[k+2])],lum=(v[0]+v[1]+v[2])/3/med,fim=1-suave(V.alc*.5,V.alc,d),I=(V.perto/(1+(s/9)**2)+V.longe*Math.exp(-s/V.L))*fim;
-  const m=(1-Math.exp(-I*1.25))*(.06+.94*suave(.25,.75,lum))*(1-.75*suave(.35,.8,1-Math.min(...v)/Math.max(...v))),tx=Math.pow(Math.min(1.5,lum),1.35)*(1.02+.10*V.f*Math.exp(-s/30));
-  for(let c=0;c<3;c++)D8[k+c]=l2s(v[c]*(1-m)+m*LUZTELA[c]*tx+LUZTELA[c]*.012*I)}}
+  const m=(1-Math.exp(-I*1.25))*(.30+.70*suave(.2,.9,lum))*(1-.75*suave(.35,.8,1-Math.min(...v)/Math.max(...v))),tx=Math.pow(Math.min(1.5,lum),1.35)*(1.02+.10*V.f*Math.exp(-s/30));
+  const o=v.map((u,c)=>u+LZ.pulso*m*LUZTELA[c]*Math.min(1.35,tx)),l=o[0]*.2126+o[1]*.7152+o[2]*.0722,t=l>.34?(.34+(l-.34)*.28)/l:1; // a luz soma ao metal escuro, sem alcançar a telinha
+  for(let c=0;c<3;c++)D8[k+c]=l2s(o[c]*t)}}
 const LUGAR=location.hash.startsWith('#editor')?{volta:[133,153],refaz:[277,312],testa:[2207,153],menu:[2063,312]}:{volta:[133,153],pausa:[2207,153],fala:[2063,312]};
 function poeContato(id,aceso){const im=G.getImageData(0,0,W,H);contato(im,W,H,...LUGAR[id],id,aceso);G.putImageData(im,0,0)}
 function acende(id,nivel){const im=G.getImageData(0,0,W,H);vaza(im,W,H,...LUGAR[id],nivel,1,(x,y)=>!(x>=SX&&x<SX+SW&&y>=SY&&y<SY+SH));G.putImageData(im,0,0)}

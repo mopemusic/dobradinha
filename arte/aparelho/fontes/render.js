@@ -1,8 +1,8 @@
 // npm i playwright && npx playwright install chromium
-// node render.js                                -> saida/jogo.png e saida/editor.png
-// node render.js jogo-fala-pulso jogo-volta-mantido editor-menu-pulso   -> um botão aceso, no pulso ou mantido
+// node render.js                        -> saida/jogo.png, saida/jogo-fala-pulso.png e saida/editor.png
+// node render.js jogo-volta-mantido     -> outro botão, no pulso ou mantido
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
-(async()=>{fs.mkdirSync(path.join(__dirname,'saida'),{recursive:true});const b=await chromium.launch(),q=process.argv.slice(2);for(const m of q.length?q:['jogo','editor']){const p=await b.newPage({viewport:{width:2340,height:1080}});p.on('pageerror',e=>console.log('ERRO',m,e.stack));
+(async()=>{fs.mkdirSync(path.join(__dirname,'saida'),{recursive:true});const b=await chromium.launch(),q=process.argv.slice(2);for(const m of q.length?q:['jogo','jogo-fala-pulso','editor']){const p=await b.newPage({viewport:{width:2340,height:1080}});p.on('pageerror',e=>console.log('ERRO',m,e.stack));
  await p.goto('file://'+path.join(__dirname,'mockup.html')+'#'+m);await p.waitForFunction(()=>document.title==='pronto',null,{timeout:50000});
  const r=await p.evaluate(()=>{ // telinha antes do vidro e da sombra x captura 1x, pixel a pixel
   const c=mk(320,200),g=c.getContext('2d');g.drawImage(ARTE[0],0,0);const a=g.getImageData(0,0,320,200).data,d=_raw.data;let dif=0;const cores=new Set;for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){const i=(y*SW+x)*4,j=((y/EP|0)*320+(x/EP|0))*4;for(let q=0;q<3;q++)if(d[i+q]!==a[j+q]){dif++;break}cores.add(d[i]+','+d[i+1]+','+d[i+2])}
