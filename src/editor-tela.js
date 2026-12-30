@@ -208,7 +208,7 @@ function desce(x,y,id){
   }
   const h=hud.filter(h=>inBox(x,y,[h.x-h.pad,h.y-h.pad,h.w+2*h.pad,h.h+2*h.pad])).sort((a,b)=>Math.hypot(a.x+a.w/2-x,a.y+a.h/2-y)-Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y))[0];
   if(h){if(h.a==="emote")menu();else if(h.a==="pause")testa();else{const u=h.a==="undo";sound((u?undo:redo).length?"undo":"bump");history(u?"undo":"redo")}return false}
-  const t=teclas.concat(casas).find(t=>dentro(x,y,t));if(t){if(!t.off){if(t.visor)isMap()?sound("ok"):soa();else APARELHO.acende("t"+t.k,id,performance.now());t.f()}return false}
+  const t=teclas.concat(casas).find(t=>dentro(x,y,t));if(t){if(!t.off){if(t.visor)isMap()?sound("ok"):soa();t.f()}return false}
   if(!inBox(x,y,[-3,-5,326,211]))return false;
   if(isMap()){
     if(y>=16&&y<44){const L=["custom","levels","friends"],n=(L.indexOf(scene.list)+(x<160?2:1))%3;soa();openMap(L[n]);return false}

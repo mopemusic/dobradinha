@@ -15,7 +15,7 @@ for(const m of ["jogo","editor"]){
         else{const l=((A[i]+B[i])/2-mid)/(255-mid);if(l>.012){D[i]=D[i+1]=D[i+2]=255;D[i+3]=l*255}}}
       g.putImageData(r,0,0);return c};
     const z=Q/3,L=96*z;
-    for(const id of m==="jogo"?["volta","pausa","fala"]:["refaz"])for(const [n,e] of [["",false],["-pulso","pulso"],["-mantido","mantido"]])o["b-"+id+n]=webp(solta(L,L,im=>contato(im,L,L,L/2,L/2,id,e,z)));
+    for(const id of m==="jogo"?["volta","pausa","fala"]:["refaz"])for(const [n,e] of [["",false],["-mantido","mantido"]])o["b-"+id+n]=webp(solta(L,L,im=>contato(im,L,L,L/2,L/2,id,e,z)));
     if(m==="editor"){
       const lado=LT*3,M=8,T=lado+2*M;for(const on of [0,1])o["tecla"+(on?"-on":"")]=webp(solta(T,T,im=>{ // a função escreve numa imagem de 2340 de largura
         const G2=new ImageData(W,T);for(let y=0;y<T;y++)G2.data.set(im.data.subarray(y*T*4,(y+1)*T*4),y*W*4);tecla(G2,M,M,lado,lado,!!on);for(let y=0;y<T;y++)im.data.set(G2.data.subarray(y*W*4,(y*W+T)*4),y*T*4)}));

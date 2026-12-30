@@ -10,7 +10,7 @@ const LUZ="#8bc8fe",AZUL="#1c357c",EY=140/3; // EY: onde começa a telinha no de
 const TECLAS=[["p1","nori"],["p2","caju"],["box","caixa"],["wall","parede"],["hole","buraco"],["river","rio"],["button","botao"],["plate","placa"],["key","chave"],["door","saida"],["gate","portao"],["lock","tranca"]];
 const FERRAMENTAS=[["select","move"],["erase","apaga"],["fases","fases"]];
 const BOTOES={undo:["b-volta",44.33,0,51],restart:["b-refaz",92.33,0,104],pause:["b-pausa",44.33,1,51],emote:["b-fala",92.33,1,104]}; // imagem, distância da borda, lado, altura
-const NIVEL={pulso:{f:1,perto:.75,longe:1.9,L:112,alc:390},mantido:{f:.55,perto:.30,longe:.50,L:74,alc:270}}; // em px do desenho (3 por dp)
+const CLARAO={f:.55,perto:.30,longe:.50,L:74,alc:270}; // em px do desenho (3 por dp)
 const LZ={amb:.25,tela:.235,longe:.088,cor:2.465,chanfro:.27};
 const TAB=new Float32Array(256);for(let i=0;i<256;i++)TAB[i]=Math.pow(i/255,2.2);
 const PASSOS=16384,SAI=new Uint8ClampedArray(PASSOS*2+1);for(let i=0;i<SAI.length;i++)SAI[i]=Math.round(255*Math.pow(Math.min(1,i/PASSOS),1/2.2));
@@ -272,26 +272,25 @@ function cilindro(k,claro){
   for(let j=0,i=0;j<h;j++){const a=ambiente(X,Y+j),t=daTela(longe(X+w/2,Y+j))*claro;for(let x=0;x<w;x++,i+=4){const m=[TAB[d[i]],TAB[d[i+1]],TAB[d[i+2]]],f=viva(m[0],m[1],m[2]);for(let c=0;c<3;c++)d[i+c]=sai(m[c]*f*(a+t*TELA[c]))}}
   q.putImageData(im,0,0);return giro={k,claro,A,canvas:p,x:X,y:Y};
 }
-// ---- Luzes que se somam ao corpo: contato dos botões, tecla recém-tocada e as duas lâmpadas da conexão.
-// Contato: acende no toque, baixa enquanto o dedo fica e apaga ao soltar.
-const acesos=new Map(),SOBE=40,BAIXA=250,APAGA=180,MINIMO=90;
+// ---- Luzes que se somam ao corpo: contato dos botões e as duas lâmpadas da conexão.
+// Contato: acende no toque, já na intensidade final, e apaga ao soltar.
+const acesos=new Map(),APAGA=180,MINIMO=90;
 function acende(a,id,now){acesos.set(a,{id,em:now,fim:0})}
 function solta(id,now){for(const l of acesos.values())if(!l.fim&&(id===undefined||l.id===id))l.fim=Math.max(now,l.em+MINIMO)}
 // O metal em volta do botão, multiplicado pelo clarão: cada risco mantém o seu desenho.
-function luzDoBotao(a,nivel,p){ // p: o corpo pronto, com as figuras no lugar
-  const id=p.n+a+nivel;if(A.luzes.has(id))return A.luzes.get(id);
-  const V=NIVEL[nivel],{u,z,W,H,sx,sy,sw,sh}=A,[cx,cy]=centro(a),R=Math.ceil(V.alc*z),x=Math.max(0,cx-R),y=Math.max(0,cy-R),w=Math.min(W,cx+R)-x,h=Math.min(H,cy+R)-y,c=folha(w,h),g=c.getContext("2d"),b=A["_"+p.m].on,med=A.med[a],X=cx-x,Y=cy-y;
+function luzDoBotao(a,p){ // p: o corpo pronto, com as figuras no lugar
+  const id=p.n+a;if(A.luzes.has(id))return A.luzes.get(id);
+  const V=CLARAO,{u,z,W,H,sx,sy,sw,sh}=A,[cx,cy]=centro(a),R=Math.ceil(V.alc*z),x=Math.max(0,cx-R),y=Math.max(0,cy-R),w=Math.min(W,cx+R)-x,h=Math.min(H,cy+R)-y,c=folha(w,h),g=c.getContext("2d"),b=A["_"+p.m].on,med=A.med[a],X=cx-x,Y=cy-y;
   const q=g.createRadialGradient(X,Y,0,X,Y,R);
   for(let i=0;i<=60;i++){const d=V.alc*i/60,s=Math.max(0,d-42.2),I=(V.perto/(1+(s/9)**2)+V.longe*Math.exp(-s/V.L))*(1-suave(V.alc*.5,V.alc,d)),m=(1-Math.exp(-I*1.25))*1.05*(1.02+.10*V.f*Math.exp(-s/30));
     let o=TELA.map(c=>med+m*c),l=o[0]*.2126+o[1]*.7152+o[2]*.0722,t=l>.34?(.34+(l-.34)*.28)/l:1;q.addColorStop(i/60,ganho(o.map(c=>Math.max(0,c*t/med-1))))}
   g.drawImage(b,-x,-y);for(const f of A.variantes[p.n].figuras)if(!f.apoio)g.drawImage(f.on,f.x-x,f.y-y);
   g.globalCompositeOperation="multiply";g.fillStyle=q;g.fillRect(0,0,w,h);g.globalCompositeOperation="source-over";
   const l=Math.round(32*u),s=folha(l,l),nome=BOTOES[a][0],poe=n=>q=>{if(IMG[n])q.drawImage(IMG[n],0,0,l,l)};
-  s.getContext("2d").putImageData(soma(s,poe(nome),poe(nome+"-"+nivel),.68,ambiente(cx,cy),daTela(longe(cx,cy))),0,0);g.save();g.beginPath();g.arc(X,Y,43.4*z,0,7);g.clip();g.drawImage(s,Math.round(X-l/2),Math.round(Y-l/2));g.restore();
+  s.getContext("2d").putImageData(soma(s,poe(nome),poe(nome+"-mantido"),.68,ambiente(cx,cy),daTela(longe(cx,cy))),0,0);g.save();g.beginPath();g.arc(X,Y,43.4*z,0,7);g.clip();g.drawImage(s,Math.round(X-l/2),Math.round(Y-l/2));g.restore();
   g.fillStyle="#000";g.fillRect(sx-x,sy-y,sw,sh);const o={canvas:c,x,y,w,h};A.luzes.set(id,o);return o;
 }
-const nomeDe={};for(const [k,n] of TECLAS.concat(FERRAMENTAS))nomeDe[k]=n;
-function preparaLuz(p){for(const a in BOTOES)if(p.m==="ed"||a!=="restart")for(const n in NIVEL)luzDoBotao(a,n,p)}
+function preparaLuz(p){for(const a in BOTOES)if(p.m==="ed"||a!=="restart")luzDoBotao(a,p)}
 // Lâmpadas da conexão: 0 apagada, 1 acesa, 2 piscando. Acendem em 200 ms e apagam em 400.
 const lampadas={v:[0,0],alvo:[0,0],em:0,feito:""},calmo=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 function anda(now){const L=lampadas,dt=Math.min(100,now-L.em);L.em=now;for(let i=0;i<2;i++){const q=L.alvo[i],t=q===2?(calmo?.4:.575-.425*Math.cos(now/1000*Math.PI*2)):q,d=t-L.v[i];L.v[i]+=Math.max(-dt/(q===2?200:400),Math.min(dt/200,d))}}
@@ -302,9 +301,8 @@ function luz(g,casca,ed,k,claro,sinal,now,inteiro){
   const {W,H,sx,sy,sw,sh}=A,cv=casca.canvas,camadas=[];L.feito=feito;
   g.save();g.beginPath();g.rect(0,0,W,sy);g.rect(0,sy+sh,W,H-sy-sh);g.rect(0,sy,sx,sh);g.rect(sx+sw,sy,W-sx-sw,sh);g.clip();
   for(const [a,l] of acesos){
-    const f=l.fim&&now>l.fim?Math.min(1,(now-l.fim)/APAGA):0,t=now-l.em,forte=(1-suave(0,1,(t-SOBE-30)/BAIXA))*Math.min(1,.6+.4*t/SOBE),tecla=a[0]==="t"&&nomeDe[a.slice(1)];
-    if(tecla){const p=luzDaTecla(a.slice(1),tecla);camadas.push([p,p.canvas.width,p.canvas.height,forte*.8*(1-f)]);if(f>=1||t>SOBE+30+BAIXA)acesos.delete(a);continue}
-    const c=prontos[ed?"ed":"jogo"],p=luzDoBotao(a,"pulso",c),m=luzDoBotao(a,"mantido",c);camadas.push([p,p.w,p.h,forte*(1-f)],[m,m.w,m.h,t<SOBE?0:(1-forte)*(1-f)]);if(f>=1)acesos.delete(a);
+    const f=l.fim&&now>l.fim?Math.min(1,(now-l.fim)/APAGA):0,p=luzDoBotao(a,prontos[ed?"ed":"jogo"]);
+    camadas.push([p,p.w,p.h,1-f]);if(f>=1)acesos.delete(a);
   }
   if(!inteiro){ // primeiro o corpo volta em todos os pedaços, depois as luzes entram: uma não apaga a outra
     for(const [p,w,h] of camadas){const x=Math.max(0,p.x),y=Math.max(0,p.y),a=Math.min(W,p.x+w)-x,b=Math.min(H,p.y+h)-y;g.drawImage(cv,x,y,a,b,x,y,a,b)}

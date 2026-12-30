@@ -60,6 +60,8 @@ A luz da esquerda é você; a da direita, a outra pessoa.
 
 Pisca: opacidade em onda suave entre 0,15 e 1, uma volta por segundo. Acender em cerca de 200 ms e apagar em cerca de 400 ms. São sugestões, ainda não vistas em movimento. Com movimento reduzido ligado no aparelho, troque o pisca por 0,4 fixo.
 
+> **Mudou na 1.16:** o jogo não usa mais o pulso. O botão acende direto na luz "mantido" e apaga ao soltar.
+
 ## Botão de contato
 
 Forma igual à do primeiro pacote: miolo de 20,4 dp, vão de 0,8, aro até 25,5, colar até 28,1. Nada afunda.
