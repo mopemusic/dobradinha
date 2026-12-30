@@ -1,0 +1,442 @@
+{
+ "px_por_dp": {
+  "corpo": 3,
+  "luz": 3,
+  "artes": 6,
+  "selos": 12
+ },
+ "corpo": [
+  {
+   "arquivo": "corpo/corpo-jogo.webp",
+   "janelas_dp": [
+    [
+     176.67,
+     46.67,
+     426.67,
+     266.67
+    ]
+   ]
+  },
+  {
+   "arquivo": "corpo/corpo-editor.webp",
+   "janelas_dp": [
+    [
+     176.67,
+     46.67,
+     426.67,
+     266.67
+    ],
+    [
+     615.67,
+     195,
+     144,
+     96
+    ]
+   ]
+  }
+ ],
+ "luz": [
+  {
+   "arquivo": "luz/telinha-jogo.webp",
+   "x_dp": 9,
+   "y_dp": 0,
+   "largura_dp": 762.33,
+   "altura_dp": 360,
+   "quando": "opacidade = claridade atual da telinha"
+  },
+  {
+   "arquivo": "luz/conexao-voce.webp",
+   "x_dp": 367.33,
+   "y_dp": 0,
+   "largura_dp": 42.33,
+   "altura_dp": 23.67,
+   "quando": "conexão: você"
+  },
+  {
+   "arquivo": "luz/conexao-outra.webp",
+   "x_dp": 378,
+   "y_dp": 0,
+   "largura_dp": 35,
+   "altura_dp": 23.33,
+   "quando": "conexão: a outra pessoa"
+  },
+  {
+   "arquivo": "luz/botao-volta-pulso.webp",
+   "x_dp": 0,
+   "y_dp": 0,
+   "largura_dp": 165,
+   "altura_dp": 172,
+   "quando": "pulso"
+  },
+  {
+   "arquivo": "luz/botao-volta-mantido.webp",
+   "x_dp": 0,
+   "y_dp": 0,
+   "largura_dp": 123.33,
+   "altura_dp": 129.67,
+   "quando": "mantido"
+  },
+  {
+   "arquivo": "luz/botao-pausa-pulso.webp",
+   "x_dp": 614.33,
+   "y_dp": 0,
+   "largura_dp": 165.67,
+   "altura_dp": 172.33,
+   "quando": "pulso"
+  },
+  {
+   "arquivo": "luz/botao-pausa-mantido.webp",
+   "x_dp": 656.33,
+   "y_dp": 0,
+   "largura_dp": 123.67,
+   "altura_dp": 130.67,
+   "quando": "mantido"
+  },
+  {
+   "arquivo": "luz/botao-fala-pulso.webp",
+   "x_dp": 583.33,
+   "y_dp": 0,
+   "largura_dp": 196.67,
+   "altura_dp": 227.33,
+   "quando": "pulso"
+  },
+  {
+   "arquivo": "luz/botao-fala-mantido.webp",
+   "x_dp": 609,
+   "y_dp": 25,
+   "largura_dp": 157.67,
+   "altura_dp": 158,
+   "quando": "mantido"
+  },
+  {
+   "arquivo": "luz/telinha-editor.webp",
+   "x_dp": 9,
+   "y_dp": 0,
+   "largura_dp": 771,
+   "altura_dp": 360,
+   "quando": "opacidade = claridade atual da telinha"
+  },
+  {
+   "arquivo": "luz/botao-refaz-pulso.webp",
+   "x_dp": 0,
+   "y_dp": 0,
+   "largura_dp": 196.67,
+   "altura_dp": 224.33,
+   "quando": "pulso"
+  },
+  {
+   "arquivo": "luz/botao-refaz-mantido.webp",
+   "x_dp": 13,
+   "y_dp": 25,
+   "largura_dp": 158,
+   "altura_dp": 157.67,
+   "quando": "mantido"
+  },
+  {
+   "arquivo": "luz/botao-testa-pulso.webp",
+   "x_dp": 614.33,
+   "y_dp": 0,
+   "largura_dp": 165.67,
+   "altura_dp": 171.33,
+   "quando": "pulso"
+  },
+  {
+   "arquivo": "luz/botao-testa-mantido.webp",
+   "x_dp": 656.33,
+   "y_dp": 0,
+   "largura_dp": 123.67,
+   "altura_dp": 130.67,
+   "quando": "mantido"
+  },
+  {
+   "arquivo": "luz/botao-menu-pulso.webp",
+   "x_dp": 583.33,
+   "y_dp": 0,
+   "largura_dp": 196.67,
+   "altura_dp": 199,
+   "quando": "pulso"
+  },
+  {
+   "arquivo": "luz/botao-menu-mantido.webp",
+   "x_dp": 609,
+   "y_dp": 25,
+   "largura_dp": 157.67,
+   "altura_dp": 157.67,
+   "quando": "mantido"
+  },
+  {
+   "arquivo": "luz/tecla-nori.webp",
+   "x_dp": 0.67,
+   "y_dp": 123.67,
+   "largura_dp": 83.67,
+   "altura_dp": 81.67,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-caju.webp",
+   "x_dp": 51.67,
+   "y_dp": 123.67,
+   "largura_dp": 81.67,
+   "altura_dp": 81.33,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-caixa.webp",
+   "x_dp": 100.67,
+   "y_dp": 123.67,
+   "largura_dp": 73,
+   "altura_dp": 81.67,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-parede.webp",
+   "x_dp": 2.67,
+   "y_dp": 172,
+   "largura_dp": 81.67,
+   "altura_dp": 81,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-buraco.webp",
+   "x_dp": 52,
+   "y_dp": 172,
+   "largura_dp": 81.33,
+   "altura_dp": 81,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-rio.webp",
+   "x_dp": 100.67,
+   "y_dp": 172,
+   "largura_dp": 73,
+   "altura_dp": 81,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-botao.webp",
+   "x_dp": 2.67,
+   "y_dp": 223.67,
+   "largura_dp": 81.67,
+   "altura_dp": 81.33,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-placa.webp",
+   "x_dp": 52,
+   "y_dp": 223.67,
+   "largura_dp": 81.33,
+   "altura_dp": 81.33,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-chave.webp",
+   "x_dp": 101,
+   "y_dp": 223.67,
+   "largura_dp": 72.67,
+   "altura_dp": 81,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-saida.webp",
+   "x_dp": 2.67,
+   "y_dp": 276,
+   "largura_dp": 81.33,
+   "altura_dp": 81.33,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-portao.webp",
+   "x_dp": 51.67,
+   "y_dp": 276,
+   "largura_dp": 81.33,
+   "altura_dp": 81,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-tranca.webp",
+   "x_dp": 101,
+   "y_dp": 276,
+   "largura_dp": 81,
+   "altura_dp": 81,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-move.webp",
+   "x_dp": 606.33,
+   "y_dp": 123.67,
+   "largura_dp": 72.67,
+   "altura_dp": 78.33,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-apaga.webp",
+   "x_dp": 647,
+   "y_dp": 123.67,
+   "largura_dp": 81,
+   "altura_dp": 69.33,
+   "quando": "tecla escolhida"
+  },
+  {
+   "arquivo": "luz/tecla-fases.webp",
+   "x_dp": 695.67,
+   "y_dp": 123.67,
+   "largura_dp": 84,
+   "altura_dp": 78,
+   "quando": "tecla escolhida"
+  }
+ ],
+ "artes": [
+  {
+   "arquivo": "artes/titulo-jogo.webp",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -113.5,
+   "y_dp_da_ancora": -7.33,
+   "largura_dp": 226.33,
+   "altura_dp": 45.83
+  },
+  {
+   "arquivo": "artes/titulo-jogo-apoio.webp",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -122,
+   "y_dp_da_ancora": -10.5,
+   "largura_dp": 235.67,
+   "altura_dp": 13.5
+  },
+  {
+   "arquivo": "artes/nori-jogo.webp",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -161,
+   "y_dp_da_ancora": -109.67,
+   "largura_dp": 178,
+   "altura_dp": 149.33
+  },
+  {
+   "arquivo": "artes/nori-jogo-apoio.webp",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -3,
+   "y_dp_da_ancora": -31.33,
+   "largura_dp": 24.17,
+   "altura_dp": 29
+  },
+  {
+   "arquivo": "artes/caju-jogo.webp",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -15.17,
+   "y_dp_da_ancora": -106.83,
+   "largura_dp": 168.67,
+   "altura_dp": 132.17
+  },
+  {
+   "arquivo": "artes/caju-jogo-apoio.webp",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -19.17,
+   "y_dp_da_ancora": -35,
+   "largura_dp": 22.17,
+   "altura_dp": 35
+  },
+  {
+   "arquivo": "artes/titulo-editor.webp",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -95.33,
+   "y_dp_da_ancora": -7.67,
+   "largura_dp": 190.17,
+   "altura_dp": 38.5
+  },
+  {
+   "arquivo": "artes/titulo-editor-apoio.webp",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "centro",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -103.67,
+   "y_dp_da_ancora": -10.67,
+   "largura_dp": 200.67,
+   "altura_dp": 13.67
+  },
+  {
+   "arquivo": "artes/nori-editor.webp",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": 2.17,
+   "y_dp_da_ancora": -9.17,
+   "largura_dp": 86.83,
+   "altura_dp": 55.83
+  },
+  {
+   "arquivo": "artes/nori-editor-apoio.webp",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "esquerda",
+    "baixo"
+   ],
+   "x_dp_da_ancora": 59.33,
+   "y_dp_da_ancora": -11.83,
+   "largura_dp": 38.33,
+   "altura_dp": 14.83
+  },
+  {
+   "arquivo": "artes/caju-editor.webp",
+   "tipo": "arte",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -89,
+   "y_dp_da_ancora": -9.33,
+   "largura_dp": 85.17,
+   "altura_dp": 56
+  },
+  {
+   "arquivo": "artes/caju-editor-apoio.webp",
+   "tipo": "apoio",
+   "ancora_na_telinha": [
+    "direita",
+    "baixo"
+   ],
+   "x_dp_da_ancora": -97.67,
+   "y_dp_da_ancora": -11.67,
+   "largura_dp": 38.33,
+   "altura_dp": 14.67
+  }
+ ],
+ "rodinha": {
+  "arquivo": "corpo/rodinha.webp",
+  "posicoes": 21,
+  "x_dp": 138.67,
+  "y_dp": 31.67,
+  "largura_dp": 24.67,
+  "altura_dp": 91.67
+ }
+}
